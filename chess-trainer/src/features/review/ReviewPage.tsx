@@ -242,6 +242,11 @@ export function ReviewPage() {
             <span className={`badge ${game.outcome}`}>{OUTCOME_LABEL[game.outcome]}</span>
             {summary && <span className="badge" title="Senin isabetin">İsabet %{summary.accuracy}</span>}
             <span className="spacer" />
+            {analysis && !running && (
+              <button className="ghost sm" disabled={queued} title="Güncel kurallar ve ayarlardaki derinlikle yeniden analiz et" onClick={() => services.jobs.enqueue([game.id])}>
+                <Icon name="sync" size={14} /> {queued ? 'Kuyrukta…' : 'Yeniden analiz'}
+              </button>
+            )}
             {game.url && <a className="btn ghost sm" href={game.url} target="_blank" rel="noreferrer"><Icon name="external" size={15} /> Chess.com</a>}
           </div>
           <OpeningLine game={game} deviation={deviation} state={deviationState} onCheck={() => void checkBook()} onJump={goto} />
