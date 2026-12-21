@@ -1,0 +1,101 @@
+/**
+ * Veri erişim katmanı. UI ve uygulama servisleri Dexie'ye doğrudan değil, bu fonksiyonlara erişir;
+ * depolama değişirse (ör. mobilde SQLite, ileride bulut senkronu) sadece bu dosya değişir.
+ */
+import { DEFAULT_SETTINGS, type GameAnalysis, type GameRecord, type Profile, type Settings, type TrainingCard } from '@/domain/types';
+import type { BookDeviation } from '@/domain/openings/deviation';
+import type { KeyValueCache } from '@/services/lichess/LichessExplorer';
+import { db, type ChessTrainerDb } from './db';
+
+export function createRepositories(database: ChessTrainerDb = db) {
+  return {
+    profiles: {
+      list: () => database.profiles.orderBy('id').toArray(),
+      get: (id: string) => database.profiles.get(id),
+      put: (p: Profile) => database.profiles.put(p),
+      async remove(id: string) {
+        await database.transaction('rw', [database.profiles, database.games, database.cards, database.analyses, database.deviations], async () => {
+          const gameIds = await database.games.where('profileId').equals(id).primaryKeys();
+          await database.analyses.bulkDelete(gameIds);
+          await database.deviations.bulkDelete(gameIds);
+          await database.games.where('profileId').equals(id).delete();
+          await database.cards.where('profileId').equals(id).delete();
+          await database.profiles.delete(id);
+        });
+      },
+    },
+
+    games: {
+      byProfile: (profileId: string) =>
+        database.games.where('[profileId+playedAt]').between([profileId, -Infinity], [profileId, Infinity]).reverse().toArray(),
+      get: (id: string) => database.games.get(id),
+      /** Yeni oyunları ekler, var olanların analiz bilgisini korur. Eklenen sayıyı döner. */
+      async upsertMany(games: GameRecord[]): Promise<number> {
+        const existing = new Set(await database.games.where('id').anyOf(games.map((g) => g.id)).primaryKeys());
+        const fresh = games.filter((g) => !existing.has(g.id));
+        await database.games.bulkPut(fresh);
+        return fresh.length;
+      },
+      update: (id: string, changes: Partial<GameRecord>) => database.games.update(id, changes),
+      remove: async (id: string) => {
+        await database.games.delete(id);
+        await database.analyses.delete(id);
+        await database.deviations.delete(id);
+        await database.cards.where('gameId').equals(id).delete();
+      },
+    },
+
+    analyses: {
+      get: (gameId: string) => database.analyses.get(gameId),
+      put: (a: GameAnalysis) => database.analyses.put(a),
+      byGameIds: async (ids: string[]) => {
+        const list = await database.analyses.bulkGet(ids);
+        return new Map(list.filter((a): a is GameAnalysis => !!a).map((a) => [a.gameId, a]));
+      },
+    },
+
+    deviations: {
+      get: async (gameId: string) => (await database.deviations.get(gameId))?.deviation,
+      has: async (gameId: string) => (await database.deviations.get(gameId)) !== undefined,
+      put: (gameId: string, deviation: BookDeviation | null) => database.deviations.put({ gameId, deviation }),
+    },
+
+    cards: {
+      byProfile: (profileId: string) => database.cards.where('profileId').equals(profileId).toArray(),
+      due: (profileId: string, now: number) =>
+        database.cards.where('[profileId+srs.due]').between([profileId, -Infinity], [profileId, now]).toArray(),
+      put: (c: TrainingCard) => database.cards.put(c),
+      /** Var olan kartların tekrar geçmişini ezmeden yeni kartları ekler. */
+      async addNew(cards: TrainingCard[]): Promise<number> {
+        const existing = new Set(await database.cards.where('id').anyOf(cards.map((c) => c.id)).primaryKeys());
+        const fresh = cards.filter((c) => !existing.has(c.id));
+        await database.cards.bulkPut(fresh);
+        return fresh.length;
+      },
+      remove: (id: string) => database.cards.delete(id),
+    },
+
+    settings: {
+      async get(): Promise<Settings> {
+        const row = await database.settings.get('settings');
+        return { ...DEFAULT_SETTINGS, ...((row?.value as Partial<Settings>) ?? {}) };
+      },
+      async update(changes: Partial<Settings>): Promise<Settings> {
+        const next = { ...(await this.get()), ...changes };
+        await database.settings.put({ key: 'settings', value: next });
+        return next;
+      },
+    },
+
+    cache: {
+      async get<T>(key: string) {
+        return (await database.cache.get(key))?.value as T | undefined;
+      },
+      async set<T>(key: string, value: T) {
+        await database.cache.put({ key, value });
+      },
+    } satisfies KeyValueCache,
+  };
+}
+
+export type Repositories = ReturnType<typeof createRepositories>;

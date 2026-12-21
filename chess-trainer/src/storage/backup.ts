@@ -1,0 +1,42 @@
+/**
+ * Yedekleme: tüm yerel veriyi tek bir JSON dosyasına aktarır / geri yükler.
+ * Verileri başka bir bilgisayara (ör. kardeşinin bilgisayarına) taşımak için kullanılır.
+ * Önbellek ve API anahtarları yedeğe dahil edilmez.
+ */
+import { db, type ChessTrainerDb } from './db';
+
+export interface BackupFile {
+  app: 'chess-trainer';
+  version: 1;
+  exportedAt: number;
+  profiles: unknown[];
+  games: unknown[];
+  analyses: unknown[];
+  cards: unknown[];
+  deviations: unknown[];
+}
+
+export async function exportBackup(database: ChessTrainerDb = db): Promise<BackupFile> {
+  return {
+    app: 'chess-trainer',
+    version: 1,
+    exportedAt: Date.now(),
+    profiles: await database.profiles.toArray(),
+    games: await database.games.toArray(),
+    analyses: await database.analyses.toArray(),
+    cards: await database.cards.toArray(),
+    deviations: await database.deviations.toArray(),
+  };
+}
+
+/** Yedeği mevcut verinin üzerine birleştirir (aynı kimlikli kayıtlar güncellenir). */
+export async function importBackup(data: BackupFile, database: ChessTrainerDb = db): Promise<void> {
+  if (data.app !== 'chess-trainer') throw new Error('Bu dosya bir Satranç Antrenörü yedeği değil.');
+  await database.transaction('rw', [database.profiles, database.games, database.analyses, database.cards, database.deviations], async () => {
+    await database.profiles.bulkPut(data.profiles as never[]);
+    await database.games.bulkPut(data.games as never[]);
+    await database.analyses.bulkPut(data.analyses as never[]);
+    await database.cards.bulkPut(data.cards as never[]);
+    await database.deviations.bulkPut(data.deviations as never[]);
+  });
+}

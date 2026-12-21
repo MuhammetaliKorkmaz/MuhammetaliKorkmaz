@@ -1,0 +1,11 @@
+{
+  "name": "Satranç Antrenörü",
+  "short_name": "Satranç",
+  "description": "Kendi oyunlarından ve açılışlarından öğrenen satranç çalışma uygulaması",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#16181d",
+  "theme_color": "#1f232b",
+  "lang": "tr",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
