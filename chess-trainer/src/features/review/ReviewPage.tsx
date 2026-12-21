@@ -9,6 +9,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useApp, useJobs } from '@/app/AppContext';
 import { applyUci, formatLine, parsePgn, parseUci, pvToSan } from '@/domain/chess/notation';
 import { buildMoveInsight } from '@/domain/explain/insight';
+import { summarizeGame } from '@/domain/explain/gameSummary';
 import { gameDeviation } from '@/application/explainMove';
 import type { BookDeviation } from '@/domain/openings/deviation';
 import { ChessBoard, type BoardArrow } from '@/ui/components/ChessBoard';
@@ -212,9 +213,12 @@ export function ReviewPage() {
         <div className="stack">
           <div className="panel stack" style={{ gap: 8 }}>
             {analysis ? (
-              <div className="row small">
-                <span>İsabet — Beyaz: <b>{analysis.accuracy.w}</b> · Siyah: <b>{analysis.accuracy.b}</b></span>
-                <span className="muted">(derinlik {analysis.depth})</span>
+              <div className="stack small" style={{ gap: 4 }}>
+                <div className="row">
+                  <span>İsabet — Beyaz: <b>{analysis.accuracy.w}</b> · Siyah: <b>{analysis.accuracy.b}</b></span>
+                  <span className="muted">(derinlik {analysis.depth})</span>
+                </div>
+                <div>{summarizeGame(analysis, game.userColor, settings.openingPlyLimit).text}</div>
               </div>
             ) : running ? (
               <div className="small">Analiz ediliyor… {running.done}/{running.total}<Progress value={running.done} total={running.total} /></div>

@@ -6,6 +6,7 @@
  */
 import { applyUci, formatLine, moveNumberLabel, pvToSan, sideToMove } from '../chess/notation';
 import { Board } from '../chess/board';
+import { detectConcepts, type Concept } from '../concepts/concepts';
 import { detectMoveMotifs, hangingPieces, materialSwing, type Motif, type MotifPiece } from '../motifs/motifs';
 import { classifyMove, computeWinPercentLoss } from '../analysis/classify';
 import { winPercentFor } from '../analysis/eval';
@@ -25,6 +26,8 @@ export interface LineInsight {
   lineSan: string[];
   lineText: string;
   motifs: Motif[];
+  /** İlk hamlenin konumsal kavramları (gelişim, rok, piyon yapısı...) */
+  concepts: Concept[];
   /** Varyant sonunda materyal farkı (bu hamleyi yapan taraf açısından, piyon birimi) */
   materialSwing: number;
 }
@@ -68,7 +71,7 @@ export interface BuildInsightInput {
   human?: MoveInsight['human'];
 }
 
-function lineInsight(fen: string, pv: string[], score: Score, mover: Color): LineInsight | undefined {
+function lineInsight(fen: string, pv: string[], score: Score, mover: Color, ctx: { ply: number; phase: MoveInsight['phase'] }): LineInsight | undefined {
   const first = pv[0];
   if (!first) return undefined;
   const lineSan = pvToSan(fen, pv);
@@ -81,6 +84,7 @@ function lineInsight(fen: string, pv: string[], score: Score, mover: Color): Lin
     lineSan,
     lineText: formatLine(fen, lineSan),
     motifs: detectMoveMotifs(fen, first),
+    concepts: detectConcepts(fen, first, ctx),
     materialSwing: materialSwing(fen, pv.slice(0, SWING_HORIZON), mover),
   };
 }
@@ -111,11 +115,13 @@ export function buildMoveInsight(input: BuildInsightInput): MoveInsight {
 
   // Oynanan hamlenin "varyantı" = hamle + rakibin en iyi devamı
   const refPv = after.lines[0]?.pv ?? [];
-  const played = lineInsight(fenBefore, [playedUci, ...refPv], evalAfter, mover)!;
-  const refutation = refPv.length ? lineInsight(fenAfter, refPv, evalAfter, mover === 'w' ? 'b' : 'w') : undefined;
+  const phase = gamePhase(fenBefore, ply);
+  const ctx = { ply, phase };
+  const played = lineInsight(fenBefore, [playedUci, ...refPv], evalAfter, mover, ctx)!;
+  const refutation = refPv.length ? lineInsight(fenAfter, refPv, evalAfter, mover === 'w' ? 'b' : 'w', { ply: ply + 1, phase }) : undefined;
 
   const alternatives = before.lines
-    .map((l) => lineInsight(fenBefore, l.pv, l.score, mover))
+    .map((l) => lineInsight(fenBefore, l.pv, l.score, mover, ctx))
     .filter((l): l is LineInsight => !!l);
   const bestLine = alternatives[0];
   const best = bestLine && bestLine.uci !== playedUci ? bestLine : undefined;
@@ -125,7 +131,7 @@ export function buildMoveInsight(input: BuildInsightInput): MoveInsight {
     fenAfter,
     mover,
     moveLabel: `${moveNumberLabel(ply)}${applied.san}`,
-    phase: gamePhase(fenBefore, ply),
+    phase,
     played,
     classification: classifyMove({ uci: playedUci, before, winPercentLoss, inBook: input.book?.inBook }),
     winPercentLoss,

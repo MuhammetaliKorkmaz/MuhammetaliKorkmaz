@@ -11,7 +11,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import type { ExplainContext, Explainer } from '@/domain/ports';
 import type { LineInsight, MoveInsight } from '@/domain/explain/insight';
 import { formatScore } from '@/domain/analysis/eval';
-import { CLASS_LABEL, MOTIF_LABEL, PIECE_NAME } from '@/i18n/tr';
+import { CLASS_LABEL, CONCEPT_LABEL, MOTIF_LABEL, PIECE_NAME } from '@/i18n/tr';
 
 const SYSTEM_PROMPT = `Sen sabırlı bir satranç antrenörüsün ve Türkçe konuşuyorsun.
 Sana bir hamle hakkında satranç motorunun (Stockfish) ürettiği veriler JSON olarak verilecek.
@@ -36,6 +36,7 @@ function lineForPrompt(l: LineInsight | undefined) {
       yapan: m.actor ? `${PIECE_NAME[m.actor.type]} (${m.actor.square})` : undefined,
       hedefler: m.targets.map((t) => `${PIECE_NAME[t.type]} (${t.square})`),
     })),
+    konumsalKavramlar: l.concepts.map((c) => `${c.polarity === 'good' ? '+' : '-'} ${CONCEPT_LABEL[c.kind]}`),
     materyalFarki: l.materialSwing,
   };
 }

@@ -16,8 +16,13 @@ Senin ve kardeşinin bilgisayarında çalışır; tüm veriler o bilgisayarda ka
   - *Taktik motifler:* çatal, açmaz, açarak saldırı, asılı (korumasız) taş, şah güvenliğinin zayıflaması,
   - *Deneme modu:* tahtada istediğin hamleyi oyna, motor anında rakibin cevabını ve sonucunu gösterir,
   - *İnsanlar ne oynuyor?:* senin reytingindeki oyuncuların bu pozisyonda en çok ne oynadığı (Lichess verisi),
-  - *Claude ile açıkla (isteğe bağlı):* Claude motor verisini bir antrenör gibi Türkçe anlatır, sorularını cevaplar.
-    Claude hamle **hesaplamaz**; sadece motorun bulduklarını açıklar.
+  - *Konumsal prensipler:* gelişim, rok, merkez, erken vezir, aynı taşı tekrar oynamak, çift/izole/geçer piyon,
+    açık hatta kale, kenardaki at, öndeyken/gerideyken değişim, oyun sonunda aktif şah,
+  - *Oyun özeti:* isabet yorumu, hata sayıları, hataların hangi evrede yoğunlaştığı, en pahalı hamle.
+  - Bütün bu açıklamalar **hazır Türkçe cümlelerle** üretilir; internet veya API anahtarı gerekmez.
+    Cümleler `src/i18n/phrases.tr.ts` dosyasında toplanmıştır, istediğin gibi düzenleyebilirsin.
+  - *Claude ile açıkla (isteğe bağlı ek):* aynı motor verisini daha serbest bir dille anlatır, sorularını cevaplar.
+    Claude hamle **hesaplamaz**; uygulama Claude olmadan da tam çalışır.
 - **Açılış çalışması.**
   - Kendi oyunlarından beyaz ve siyah için **repertuvar ağacı**: her hamlede kaç oyun, puan yüzdesi, ortalama kayıp.
   - **Kitapla karşılaştırma** (Lichess ustalar veritabanı): kitaptan ilk nerede çıkıldığı, kitapta ne oynandığı.
@@ -91,7 +96,8 @@ src/
     chess/           PGN/UCI/SAN dönüşümleri, motif tespiti için tahta geometrisi
     analysis/        Kazanma yüzdesi, hamle sınıflandırma, isabet
     motifs/          Taktik motif tespiti (çatal, açmaz, asılı taş, şah güvenliği...)
-    explain/         "Neden?" katmanı: MoveInsight (yapılandırılmış veri) + şablon açıklayıcı
+    concepts/        Konumsal kavram tespiti (gelişim, rok, merkez, piyon yapısı, açık hat...)
+    explain/         "Neden?" katmanı: MoveInsight (yapılandırılmış veri), hazır cümlelerle açıklayıcı, oyun özeti
     openings/        Repertuvar ağacı, açılış istatistikleri, kitaptan sapma
     training/        Kart üretimi ve aralıklı tekrar (SM-2)
   services/        Portların somut uygulamaları (değiştirilebilir adaptörler)
@@ -103,11 +109,13 @@ src/
   application/     Kullanım senaryoları: oyun analizi, senkron, açıklama, arka plan analiz kuyruğu, bağımlılık kabı
   features/        Ekranlar: games, review, openings, training, settings
   ui/              Ortak bileşenler (tahta, değerlendirme çubuğu, hamle listesi) ve tema (theme.css)
-  i18n/            Türkçe etiketler
+  i18n/            Türkçe etiketler ve hazır cümle bankası (phrases.tr.ts)
 ```
 
 Sık yapılacak değişiklikler:
 - **Tasarım:** renkler ve ölçüler `src/ui/theme.css` içindeki değişkenlerde.
+- **Açıklama cümleleri:** `src/i18n/phrases.tr.ts` (hazır cümle bankası; her durum için birden çok söyleyiş).
+- **Yeni konumsal kavram:** `domain/concepts/concepts.ts` → `ConceptKind` + kural; cümlesi `phrases.tr.ts`, etiketi `i18n/tr.ts`.
 - **Yeni taktik motif:** `domain/motifs/motifs.ts` → `MotifKind` + dedektör; metni `templateExplainer.ts` ve `i18n/tr.ts`.
 - **Hata eşikleri:** `domain/analysis/classify.ts` → `CLASS_THRESHOLDS`.
 - **Başka motor/kitap/açıklayıcı:** ilgili portu uygulayan yeni bir sınıf yaz, `application/container.ts`'te bağla.

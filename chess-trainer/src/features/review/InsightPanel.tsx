@@ -7,7 +7,7 @@ import { useApp, useProfileRating } from '@/app/AppContext';
 import type { MoveInsight } from '@/domain/explain/insight';
 import { explainWithTemplate } from '@/domain/explain/templateExplainer';
 import { explainInsight, humanMoveStats } from '@/application/explainMove';
-import { CLASS_LABEL, MOTIF_LABEL } from '@/i18n/tr';
+import { CLASS_LABEL, CONCEPT_LABEL, MOTIF_LABEL } from '@/i18n/tr';
 import { formatScore } from '@/domain/analysis/eval';
 import { Explanation } from '@/ui/components/Explanation';
 
@@ -47,6 +47,7 @@ export function InsightPanel({ insight, onTryLine }: { insight: MoveInsight; onT
   };
 
   const allMotifs = [...insight.played.motifs, ...(insight.refutation?.motifs ?? [])];
+  const concepts = [...new Map(insight.played.concepts.map((c) => [c.kind, c])).values()];
   const motifs = allMotifs.some((m) => m.kind === 'checkmate') ? allMotifs.filter((m) => m.kind === 'checkmate') : allMotifs;
 
   return (
@@ -60,10 +61,15 @@ export function InsightPanel({ insight, onTryLine }: { insight: MoveInsight; onT
           {insight.winPercentLoss >= 1 ? ` · kazanma şansı −%${Math.round(insight.winPercentLoss)}` : ''}
         </span>
       </div>
-      {motifs.length > 0 && (
+      {(motifs.length > 0 || concepts.length > 0) && (
         <div className="row" style={{ gap: 6 }}>
           {[...new Set(motifs.map((m) => m.kind))].map((k) => (
             <span key={k} className="badge">{MOTIF_LABEL[k]}</span>
+          ))}
+          {concepts.map((c) => (
+            <span key={c.kind} className={`badge ${c.polarity === 'good' ? 'win' : 'loss'}`}>
+              {c.polarity === 'good' ? '＋' : '−'} {CONCEPT_LABEL[c.kind]}
+            </span>
           ))}
         </div>
       )}

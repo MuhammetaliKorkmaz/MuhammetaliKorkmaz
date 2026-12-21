@@ -98,14 +98,19 @@ function ExplainSection() {
   const { settings, updateSettings } = useApp();
   return (
     <section className="panel stack">
-      <h2>Açıklamalar (Claude)</h2>
+      <h2>Açıklamalar</h2>
       <p className="muted small">
-        Claude kapalıyken açıklamalar kural tabanlı şablonlarla üretilir. Açıkken Claude, motorun bulduğu varyantları ve
-        motifleri bir antrenör gibi Türkçe anlatır; hamleyi kendisi hesaplamaz. Anahtar sadece bu bilgisayarda saklanır.
+        Tüm açıklamalar varsayılan olarak hazır Türkçe cümlelerle, internet ve API anahtarı olmadan üretilir
+        (hamle değeri, çürütme varyantı, taktik motifler, konumsal prensipler). Cümleleri değiştirmek için
+        <code> src/i18n/phrases.tr.ts</code> dosyasını düzenlemek yeterli.
+      </p>
+      <p className="muted small">
+        İsteğe bağlı: Claude açıkken "Claude ile açıkla" düğmesi aynı motor verisini daha serbest bir dille anlatır ve
+        sorularını cevaplar; hamleyi kendisi hesaplamaz. Anahtar sadece bu bilgisayarda saklanır.
       </p>
       <label className="inline">
         <input type="checkbox" checked={settings.useClaude} onChange={(e) => void updateSettings({ useClaude: e.target.checked })} />
-        Claude ile açıkla
+        Claude düğmesini etkinleştir (isteğe bağlı)
       </label>
       <div className="row">
         <label>

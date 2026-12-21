@@ -4,6 +4,7 @@
  */
 import type { PieceType } from '@/domain/chess/board';
 import type { MotifKind } from '@/domain/motifs/motifs';
+import type { ConceptKind } from '@/domain/concepts/concepts';
 import type { CardKind, MoveClass, TimeClass, UserOutcome } from '@/domain/types';
 
 export const PIECE_NAME: Record<PieceType, string> = {
@@ -58,4 +59,23 @@ export const CARD_KIND_LABEL: Record<CardKind, string> = {
   opening: 'Açılış',
   mistake: 'Oyun hatası',
   'missed-tactic': 'Kaçan fırsat',
+};
+
+export const CONCEPT_LABEL: Record<ConceptKind, string> = {
+  develops: 'Gelişim',
+  castles: 'Rok',
+  'loses-castling': 'Rok hakkı kaybı',
+  'center-pawn': 'Merkez',
+  'early-queen': 'Erken vezir',
+  'moves-developed-piece': 'Aynı taşı tekrar oynamak',
+  'doubled-pawns': 'Çift piyon',
+  'isolated-pawn': 'İzole piyon',
+  'passed-pawn': 'Geçer piyon',
+  'rook-open-file': 'Açık hatta kale',
+  'knight-rim': 'Kenardaki at',
+  'trade-when-ahead': 'Öndeyken değişim',
+  'trade-when-behind': 'Gerideyken değişim',
+  'king-activity': 'Aktif şah',
+  'activity-up': 'Taş aktivitesi artıyor',
+  'activity-down': 'Pasifleşme',
 };

@@ -28,7 +28,8 @@ describe('oyun analizi (gerçek motor)', () => {
     expect(insight.refutation?.motifs.some((m) => m.kind === 'checkmate')).toBe(true);
     const text = explainWithTemplate(insight);
     expect(text).toContain('Qxf7#');
-    expect(text).toContain('Daha iyisi');
+    expect(text).toContain(insight.best!.san);
+    expect(text).not.toMatch(/\{\w+\}/); // doldurulmamış yer tutucu kalmamalı
 
     const cards = cardsFromGame(g, analysis);
     const card = cards.find((c) => c.ply === 6);
