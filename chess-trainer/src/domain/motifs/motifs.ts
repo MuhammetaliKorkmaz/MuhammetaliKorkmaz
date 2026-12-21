@@ -188,6 +188,16 @@ function weakensKing(before: Board, from: string, piece: PieceType, color: Color
   return Math.abs(pf - kf) <= 1 && pr === shieldRank;
 }
 
+/**
+ * Taş fedası mı? Hamleden sonra en az hafif taş (at/fil) değerinde bir kendi taşımız
+ * yeni asılı kalıyorsa veya daha değerli taşla daha değersiz bir taş alınıp alan taş asılı kalıyorsa.
+ * Piyon fedaları (gambitler) sayılmaz.
+ */
+export function isSacrifice(fenBefore: string, uci: string): boolean {
+  const hanging = detectMoveMotifs(fenBefore, uci).find((m) => m.kind === 'hangs-piece');
+  return !!hanging && hanging.targets.some((t) => PIECE_VALUE[t.type] >= 3 && t.type !== 'k');
+}
+
 /** Bir varyantı oynatarak materyal değişimini hesaplar (hamleyi yapan taraf açısından, piyon birimi). */
 export function materialSwing(fen: string, pv: string[], perspective: Color): number {
   const chess = new Chess(fen);

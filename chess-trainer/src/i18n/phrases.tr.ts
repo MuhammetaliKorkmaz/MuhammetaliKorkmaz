@@ -19,6 +19,10 @@ export type PhraseList = readonly string[];
 
 /** Hamle sınıfına göre ilk cümle. */
 export const CLASSIFICATION_PHRASES: Record<MoveClass, PhraseList> = {
+  brilliant: [
+    '{move} parlak bir hamle (!!): bir taşı feda ediyorsun ama motor bunun en doğru yol olduğunu doğruluyor.',
+    'Harika bir fikir: {move} ile taş feda ediyorsun; rakip almak isterse pozisyon senin lehine açılıyor.',
+  ],
   book: [
     '{move} bir kitap hamlesi: açılış teorisinde bilinen ve ustaların da oynadığı bir devam.',
     '{move} teoriye uygun. Bu açılışta en çok oynanan hamlelerden biri.',
@@ -49,6 +53,12 @@ export const CLASSIFICATION_PHRASES: Record<MoveClass, PhraseList> = {
     '{move} oyunun kaderini değiştiren bir hata. Kazanma şansın %{loss} kadar düştü ({evalBefore} → {evalAfter}).',
   ],
 };
+
+/** Parlak hamlede feda edilen taş(lar). {pieces}: "d1 karesindeki vezir" */
+export const SACRIFICE_PHRASES: PhraseList = [
+  'Feda edilen: {pieces}. Rakip bu taşı alırsa karşılığında daha büyük bir şey kaybeder.',
+  'Bu hamlede {pieces} bilerek açıkta bırakılıyor; almak rakibe pahalıya patlar.',
+];
 
 /** "Bunu oynarsan rakip şunu yapar" */
 export const REFUTATION_PHRASES: PhraseList = [
@@ -143,5 +153,6 @@ export const SUMMARY_PHRASES = {
     endgame: 'Hatalarının çoğu oyun sonunda: temel oyun sonu tekniklerini çalışmak faydalı olur.',
   },
   worst: 'En pahalı hamle {move} oldu (kazanma şansı −%{loss}).',
+  brilliant: 'Bu oyunda {count} parlak hamle (!!) yaptın: {moves}.',
   opponent: 'Rakibin isabeti: %{acc}.',
 };

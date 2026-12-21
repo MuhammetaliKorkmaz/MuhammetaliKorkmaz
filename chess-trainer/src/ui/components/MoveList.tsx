@@ -8,7 +8,7 @@ export interface MoveListItem {
   classification?: MoveClass;
 }
 
-const SHOW_SYMBOL: MoveClass[] = ['book', 'best', 'inaccuracy', 'mistake', 'blunder'];
+const SHOW_SYMBOL: MoveClass[] = ['brilliant', 'book', 'best', 'inaccuracy', 'mistake', 'blunder'];
 
 /** Numaralı hamle listesi. current: seçili ply (0 = başlangıç pozisyonu). Seçili hamle görünür alana kaydırılır. */
 export function MoveList({ moves, current, onSelect }: { moves: MoveListItem[]; current: number; onSelect: (ply: number) => void }) {

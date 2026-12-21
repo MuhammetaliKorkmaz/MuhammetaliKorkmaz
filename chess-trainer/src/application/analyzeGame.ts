@@ -37,7 +37,7 @@ export async function runGameAnalysis(
       before,
       after,
       winPercentLoss,
-      classification: classifyMove({ uci: m.uci, before, winPercentLoss, inBook: opts.bookPlies !== undefined && m.ply < opts.bookPlies }),
+      classification: classifyMove({ uci: m.uci, before, winPercentLoss, fenBefore: m.fenBefore, inBook: opts.bookPlies !== undefined && m.ply < opts.bookPlies }),
     };
   });
 

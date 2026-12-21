@@ -22,6 +22,7 @@
   --accent-soft: rgba(110, 168, 254, 0.14);
 
   /* Hamle sınıfları */
+  --brilliant: #1f9e9a;
   --book: #b3926b;
   --best: #5a9e4f;
   --excellent: #74b04f;
@@ -179,10 +180,10 @@ tr.clickable:hover { background: var(--surface-2); }
 @keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
 
 /* Hamle sınıfı renkleri */
-.c-book { color: var(--book); } .c-best { color: var(--best); } .c-excellent { color: var(--excellent); } .c-good { color: var(--text-2); }
+.c-brilliant { color: var(--brilliant); } .c-book { color: var(--book); } .c-best { color: var(--best); } .c-excellent { color: var(--excellent); } .c-good { color: var(--text-2); }
 .c-inaccuracy { color: var(--inaccuracy); } .c-mistake { color: var(--mistake); } .c-blunder { color: var(--blunder); }
 .cls-icon { width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 11px; font-weight: 800; color: #0e1014; flex: none; }
-.cls-icon.book { background: var(--book); } .cls-icon.best { background: var(--best); } .cls-icon.excellent { background: var(--excellent); }
+.cls-icon.brilliant { background: var(--brilliant); color: #fff; } .cls-icon.book { background: var(--book); } .cls-icon.best { background: var(--best); } .cls-icon.excellent { background: var(--excellent); }
 .cls-icon.good { background: var(--good); } .cls-icon.inaccuracy { background: var(--inaccuracy); } .cls-icon.mistake { background: var(--mistake); } .cls-icon.blunder { background: var(--blunder); color: #fff; }
 
 /* ---------- Analiz düzeni (tahta + panel) ---------- */
@@ -275,6 +276,7 @@ details.summary-box[open] summary::before { transform: rotate(90deg); }
 details.summary-box p { margin: 6px 0 0; }
 
 /* Son hamle: hamle sınıfının renginde boyanır (chess.com tarzı) */
+.ov.last.cls-brilliant { background: rgba(31, 158, 154, .55); }
 .ov.last.cls-book { background: rgba(179, 146, 107, .55); }
 .ov.last.cls-best { background: rgba(90, 158, 79, .55); }
 .ov.last.cls-excellent { background: rgba(116, 176, 79, .52); }
@@ -293,6 +295,6 @@ details.summary-box p { margin: 6px 0 0; }
   animation: badgeIn .25s ease-out;
 }
 .move-badge svg { width: 62%; height: 62%; }
-.move-badge.book { background: var(--book); } .move-badge.best { background: var(--best); } .move-badge.excellent { background: var(--excellent); }
+.move-badge.brilliant { background: var(--brilliant); } .move-badge.book { background: var(--book); } .move-badge.best { background: var(--best); } .move-badge.excellent { background: var(--excellent); }
 .move-badge.good { background: var(--good); } .move-badge.inaccuracy { background: var(--inaccuracy); } .move-badge.mistake { background: var(--mistake); } .move-badge.blunder { background: var(--blunder); }
 @keyframes badgeIn { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }

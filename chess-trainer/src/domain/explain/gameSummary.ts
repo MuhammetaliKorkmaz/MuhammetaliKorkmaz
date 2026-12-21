@@ -59,6 +59,10 @@ export function summarizeGame(analysis: GameAnalysis, userColor: Color, openingP
   if (worst && worst.winPercentLoss >= 10) {
     lines.push(fill(P.SUMMARY_PHRASES.worst, { move: `${moveNumberLabel(worst.ply)}${worst.san}`, loss: Math.round(worst.winPercentLoss) }));
   }
+  const brilliants = mine.filter((m) => m.classification === 'brilliant');
+  if (brilliants.length) {
+    lines.push(fill(P.SUMMARY_PHRASES.brilliant, { count: brilliants.length, moves: brilliants.map((m) => `${moveNumberLabel(m.ply)}${m.san}`).join(', ') }));
+  }
   lines.push(fill(P.SUMMARY_PHRASES.opponent, { acc: opponentAccuracy }));
 
   return { accuracy, opponentAccuracy, counts, errorsByPhase, text: lines.join(' ') };

@@ -9,7 +9,10 @@ Senin ve kardeşinin bilgisayarında çalışır; tüm veriler o bilgisayarda ka
   sırayla ve beklemeli indirilir. Bitmiş aylar bir daha indirilmez, sadece içinde bulunulan ay yeniden kontrol edilir.
   İstersen PGN de yapıştırabilirsin.
 - **Stockfish ile analiz eder.** Her hamle için en iyi 3 varyant (MultiPV), değerlendirme ve sınıflandırma:
-  kitap, en iyi, iyi, kusurlu (?!), hata (?), büyük hata (??). Her iki taraf için isabet yüzdesi de hesaplanır.
+  parlak (!!), kitap, en iyi (★), mükemmel (!), iyi (✓), kusurlu (?!), hata (?), büyük hata (??).
+  Oynanan taşın köşesinde chess.com tarzı rozet olarak görünür. Her iki taraf için isabet yüzdesi de hesaplanır.
+  *Parlak hamle:* en iyi (veya ona çok yakın) olup en az bir hafif taş feda eden ve pozisyonu kaybettirmeyen hamle
+  (piyon gambitleri ve zaten tamamen kazanılmış pozisyonlardaki fedalar sayılmaz; eşikler `classify.ts` → `BRILLIANT`).
 - **"Neden?" sorusunu cevaplar.** Her hamle için:
   - *Bunu oynarsan rakip şunu yapar:* rakibin en iyi cevabı ve devamı, sonunda ne kadar materyal kaybettiğin,
   - *Daha iyisi neydi:* motorun önerdiği hamle ve fikri,

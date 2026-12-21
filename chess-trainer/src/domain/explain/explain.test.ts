@@ -60,3 +60,15 @@ describe('oyun özeti', () => {
     expect(s.text).toContain('1.e4');
   });
 });
+
+describe('parlak hamle açıklaması', () => {
+  it('feda edilen taşı söyler', () => {
+    const fen = 'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4';
+    const after = 'r1bqkbnr/pppp1Bpp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 0 4';
+    const insight = buildMoveInsight({ fenBefore: fen, playedUci: 'c4f7', before: pa(fen, 80, ['c4f7']), after: pa(after, 80, ['e8f7']), ply: 7 });
+    expect(insight.classification).toBe('brilliant');
+    const text = explainWithTemplate(insight);
+    expect(text).toContain('f7 karesindeki fil');
+    expect(text).toContain('!!');
+  });
+});

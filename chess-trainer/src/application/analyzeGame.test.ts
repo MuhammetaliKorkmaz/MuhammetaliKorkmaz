@@ -40,6 +40,19 @@ describe('oyun analizi (gerçek motor)', () => {
     expect(card!.acceptedUci.some((u) => ['d8e7', 'g7g6', 'd8f6'].includes(u))).toBe(true);
   });
 
+  it('Legal matı: 5.Nxe5 (vezir fedası) parlak hamle olarak işaretlenir', async () => {
+    const legal = game({
+      id: 'legal',
+      pgn: '[White "ben"]\n[Black "rakip"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 d6 3. Bc4 Bg4 4. Nc3 g6 5. Nxe5 Bxd1 6. Bxf7+ Ke7 7. Nd5# 1-0',
+    });
+    const analysis = await runGameAnalysis(legal, engine, { depth: 12, multiPv: 3 });
+    const nxe5 = analysis.moves[8]!;
+    expect(nxe5.san).toBe('Nxe5');
+    expect(nxe5.classification).toBe('brilliant');
+    // Siyahın veziri alması (5...Bxd1) büyük hata
+    expect(analysis.moves[9]!.classification).toBe('blunder');
+  });
+
   it('mat pozisyonunda motor çalıştırılmadan sonuç döner', async () => {
     const r = await engine.analyze('rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3', { depth: 10, multiPv: 1 });
     expect(r.lines[0]!.score.value).toBeLessThan(-5000);

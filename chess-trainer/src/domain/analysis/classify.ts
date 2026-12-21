@@ -1,5 +1,7 @@
 import type { Color, GameAnalysis, MoveAnalysis, MoveClass, PositionAnalysis, Score } from '../types';
 import { moveAccuracy, winPercentFor } from './eval';
+import { sideToMove } from '../chess/notation';
+import { isSacrifice } from '../motifs/motifs';
 
 /** Eşikler (kazanma yüzdesi kaybı). Ayarlanabilir olması için dışa açık. */
 export const CLASS_THRESHOLDS = {
@@ -25,14 +27,27 @@ export function computeWinPercentLoss(before: PositionAnalysis, after: PositionA
   return Math.max(0, winPercentFor(b, mover) - winPercentFor(a, mover));
 }
 
+/** Parlak hamle (!!) koşulları */
+export const BRILLIANT = {
+  /** En iyiye bu kadar yakın olmalı (kazanma yüzdesi kaybı) */
+  maxLoss: 2,
+  /** Fedadan sonra hamleyi yapanın kazanma şansı en az bu olmalı (kaybedilen pozisyonda parlak hamle yok) */
+  minWinAfter: 45,
+  /** Zaten bu kadar kazanılmış pozisyondaki fedalar sayılmaz */
+  maxWinBefore: 95,
+} as const;
+
 export function classifyMove(params: {
   uci: string;
   before: PositionAnalysis;
   winPercentLoss: number;
   inBook?: boolean;
+  /** Verilirse taş fedası kontrol edilir ve "parlak hamle" (!!) sınıfı kullanılabilir */
+  fenBefore?: string;
 }): MoveClass {
-  const { uci, before, winPercentLoss, inBook } = params;
+  const { uci, before, winPercentLoss, inBook, fenBefore } = params;
   if (inBook && winPercentLoss < CLASS_THRESHOLDS.inaccuracy) return 'book';
+  if (fenBefore && isBrilliant(fenBefore, uci, before, winPercentLoss)) return 'brilliant';
   if (before.lines[0]?.pv[0] === uci) return 'best';
   if (winPercentLoss >= CLASS_THRESHOLDS.blunder) return 'blunder';
   if (winPercentLoss >= CLASS_THRESHOLDS.mistake) return 'mistake';
@@ -40,6 +55,17 @@ export function classifyMove(params: {
   if (winPercentLoss >= CLASS_THRESHOLDS.good) return 'good';
   if (winPercentLoss >= CLASS_THRESHOLDS.excellent) return 'good';
   return 'excellent';
+}
+
+/** En iyi (veya ona çok yakın), taş feda eden ve pozisyonu kaybettirmeyen hamle. */
+export function isBrilliant(fenBefore: string, uci: string, before: PositionAnalysis, winPercentLoss: number): boolean {
+  const best = before.lines[0]?.score;
+  if (!best || winPercentLoss > BRILLIANT.maxLoss) return false;
+  const mover = sideToMove(fenBefore);
+  const winBefore = winPercentFor(best, mover);
+  const winAfter = winBefore - winPercentLoss;
+  if (winBefore >= BRILLIANT.maxWinBefore || winAfter < BRILLIANT.minWinAfter) return false;
+  return isSacrifice(fenBefore, uci);
 }
 
 export function isError(c: MoveClass): boolean {
@@ -57,6 +83,7 @@ export function gameAccuracy(moves: MoveAnalysis[]): GameAnalysis['accuracy'] {
 }
 
 export const CLASS_SYMBOL: Record<MoveClass, string> = {
+  brilliant: '!!',
   book: '📖',
   best: '★',
   excellent: '!',

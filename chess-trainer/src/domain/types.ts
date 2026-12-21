@@ -68,6 +68,7 @@ export interface GameRecord {
 }
 
 export type MoveClass =
+  | 'brilliant'
   | 'book'
   | 'best'
   | 'excellent'

@@ -17,6 +17,7 @@ export const PIECE_NAME: Record<PieceType, string> = {
 };
 
 export const CLASS_LABEL: Record<MoveClass, string> = {
+  brilliant: 'Parlak hamle',
   book: 'Kitap hamlesi',
   best: 'En iyi hamle',
   excellent: 'Mükemmel',

@@ -128,6 +128,10 @@ export function explainWithTemplate(insight: MoveInsight): string {
       out.push(parts.join(' '));
     }
   } else if (insight.classification !== 'book') {
+    if (insight.classification === 'brilliant') {
+      const sac = insight.played.motifs.find((m) => m.kind === 'hangs-piece');
+      if (sac) out.push(say(P.SACRIFICE_PHRASES, seed, { pieces: pieceList(sac.targets) }));
+    }
     // İyi hamle: neden iyi?
     const why = [...motifSentences(insight.played, ['checkmate', 'check', 'fork', 'pin', 'discovered-attack', 'capture', 'promotion', 'attacks-hanging'])];
     why.push(...conceptSentences(insight.played.concepts, 'good', seed));
