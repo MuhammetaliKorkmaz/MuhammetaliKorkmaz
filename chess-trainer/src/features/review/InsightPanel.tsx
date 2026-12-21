@@ -9,7 +9,7 @@ import type { MoveInsight } from '@/domain/explain/insight';
 import { explainWithTemplate } from '@/domain/explain/templateExplainer';
 import { humanMoveStats } from '@/application/explainMove';
 import { CLASS_LABEL, CONCEPT_LABEL, MOTIF_LABEL } from '@/i18n/tr';
-import { CLASS_SYMBOL } from '@/domain/analysis/classify';
+import { CLASS_SYMBOL, isError } from '@/domain/analysis/classify';
 import { formatScore } from '@/domain/analysis/eval';
 import { Explanation } from '@/ui/components/Explanation';
 import { Icon } from '@/ui/components/Icon';
@@ -49,7 +49,8 @@ export function InsightPanel({ insight, onTryLine, onPreview }: Props) {
     }
   };
 
-  const allMotifs = [...insight.played.motifs, ...(insight.refutation?.motifs ?? [])];
+  // Rakibin cevabındaki motifler sadece hatalı hamlede anlamlı ("bunu oynarsan rakip şunu yapar")
+  const allMotifs = [...insight.played.motifs, ...(isError(insight.classification) ? insight.refutation?.motifs ?? [] : [])];
   const motifs = allMotifs.some((m) => m.kind === 'checkmate') ? allMotifs.filter((m) => m.kind === 'checkmate') : allMotifs;
   const concepts = [...new Map(insight.played.concepts.map((c) => [c.kind, c])).values()];
   const preview = (pv: string[] | null) => onPreview?.(pv ? insight.fenBefore : null, pv);

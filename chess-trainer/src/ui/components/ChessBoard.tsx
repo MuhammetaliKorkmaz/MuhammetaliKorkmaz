@@ -11,6 +11,7 @@ import { Chessboard } from 'react-chessboard';
 import { Chess } from 'chess.js';
 import type { Color, MoveClass } from '@/domain/types';
 import { CLASS_SYMBOL } from '@/domain/analysis/classify';
+import { CLASS_LABEL } from '@/i18n/tr';
 import { legalTargets, pieceInfluence } from '@/domain/chess/influence';
 
 export type OverlayKind = 'last' | 'selected' | 'threat' | 'defend' | 'control' | 'opened' | 'opp' | 'exposed' | 'target' | 'legal' | 'capture' | 'step';
@@ -144,6 +145,8 @@ export function ChessBoard({ fen, orientation = 'w', arrows = [], lastMove, mark
           allowDragging: !!onMove,
           animationDurationInMs: 180,
           arrows: uniqueArrows(arrows).map((a) => ({ startSquare: a.from, endSquare: a.to, color: a.color })),
+          // Kenar karelerdeki hamle rozeti tahtanın dışına taşabilsin
+          boardStyle: { overflow: 'visible' },
           darkSquareStyle: { backgroundColor: 'var(--sq-dark)' },
           lightSquareStyle: { backgroundColor: 'var(--sq-light)' },
           squareRenderer: ({ square, children }) => (
@@ -156,9 +159,9 @@ export function ChessBoard({ fen, orientation = 'w', arrows = [], lastMove, mark
               {flash?.marks[square]?.map((m, i) => (
                 <div key={`${flash.key}-${i}-${m.kind}`} className={`ov flash ${m.kind}`} />
               ))}
-              {children}
+              <div className="pc">{children}</div>
               {moveBadge?.square === square && (
-                <span key={`${fen}-${moveBadge.cls}`} className={`move-badge ${moveBadge.cls}`} title={moveBadge.cls}>
+                <span key={`${fen}-${moveBadge.cls}`} className={`move-badge ${moveBadge.cls}`} title={CLASS_LABEL[moveBadge.cls]}>
                   <BadgeGlyph cls={moveBadge.cls} />
                 </span>
               )}
