@@ -74,7 +74,7 @@ function update() {
     if (run('git', ['stash', 'pop']).ok) info('Senin yaptığın değişiklikler korundu.');
     else {
       run('git', ['reset', '--hard', 'HEAD']);
-      info('Senin bazı değişikliklerin yeni sürümle çakıştı; kaybolmadılar, yedekte duruyorlar ("git stash list").');
+      info('Senin değişikliklerin yeni sürümle çakıştı; kaybolmadılar, hepsi yedekte duruyor ("git stash list" ile görebilirsin).');
     }
   }
 }
