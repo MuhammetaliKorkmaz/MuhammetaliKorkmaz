@@ -7,6 +7,7 @@ import { moveNumberLabel } from '../chess/notation';
 import { Board } from '../chess/board';
 import type { Color, GameAnalysis } from '../types';
 import { fill, pick, seedOf } from './phrasing';
+import { isError } from '../analysis/classify';
 
 export type Phase = 'opening' | 'middlegame' | 'endgame';
 
@@ -22,7 +23,7 @@ export function phaseOf(fen: string, ply: number, openingPlyLimit: number): Phas
 export interface GameSummary {
   accuracy: number;
   opponentAccuracy: number;
-  counts: { blunders: number; mistakes: number; inaccuracies: number };
+  counts: { blunders: number; mistakes: number; misses: number; inaccuracies: number };
   errorsByPhase: Record<Phase, number>;
   text: string;
 }
@@ -31,12 +32,13 @@ export function summarizeGame(analysis: GameAnalysis, userColor: Color, openingP
   const mine = analysis.moves.filter((m) => m.color === userColor);
   const counts = {
     blunders: mine.filter((m) => m.classification === 'blunder').length,
+    misses: mine.filter((m) => m.classification === 'miss').length,
     mistakes: mine.filter((m) => m.classification === 'mistake').length,
     inaccuracies: mine.filter((m) => m.classification === 'inaccuracy').length,
   };
   const errorsByPhase: Record<Phase, number> = { opening: 0, middlegame: 0, endgame: 0 };
   for (const m of mine) {
-    if (m.classification === 'mistake' || m.classification === 'blunder' || m.classification === 'inaccuracy') {
+    if (isError(m.classification)) {
       errorsByPhase[phaseOf(m.fenBefore, m.ply, openingPlyLimit)]++;
     }
   }
@@ -47,7 +49,7 @@ export function summarizeGame(analysis: GameAnalysis, userColor: Color, openingP
   const lines: string[] = [];
   const band = P.ACCURACY_PHRASES.find((b) => accuracy >= b.min)!;
   lines.push(fill(pick(band.phrases, seed), { acc: accuracy }));
-  const anyError = counts.blunders + counts.mistakes > 0;
+  const anyError = counts.blunders + counts.mistakes + counts.misses > 0;
   lines.push(anyError ? fill(P.SUMMARY_PHRASES.counts, counts) : P.SUMMARY_PHRASES.noErrors);
 
   const totalErrors = errorsByPhase.opening + errorsByPhase.middlegame + errorsByPhase.endgame;

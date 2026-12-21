@@ -10,8 +10,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Chessboard } from 'react-chessboard';
 import { Chess } from 'chess.js';
 import type { Color, MoveClass } from '@/domain/types';
-import { CLASS_SYMBOL } from '@/domain/analysis/classify';
-import { CLASS_LABEL } from '@/i18n/tr';
+import { ClassBadge } from './ClassBadge';
 import { legalTargets, pieceInfluence } from '@/domain/chess/influence';
 
 export type OverlayKind = 'last' | 'selected' | 'threat' | 'defend' | 'control' | 'opened' | 'opp' | 'exposed' | 'target' | 'legal' | 'capture' | 'step';
@@ -47,17 +46,6 @@ interface Props {
   inspect?: boolean;
   /** Son hamlenin değerlendirmesi: hedef karede rozet + son hamle karelerini sınıf renginde boyar */
   moveBadge?: { square: string; cls: MoveClass };
-}
-
-function BadgeGlyph({ cls }: { cls: MoveClass }) {
-  if (cls === 'book') {
-    return (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
-        <path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM4 5v16" />
-      </svg>
-    );
-  }
-  return <>{CLASS_SYMBOL[cls]}</>;
 }
 
 /**
@@ -161,8 +149,8 @@ export function ChessBoard({ fen, orientation = 'w', arrows = [], lastMove, mark
               ))}
               <div className="pc">{children}</div>
               {moveBadge?.square === square && (
-                <span key={`${fen}-${moveBadge.cls}`} className={`move-badge ${moveBadge.cls}`} title={CLASS_LABEL[moveBadge.cls]}>
-                  <BadgeGlyph cls={moveBadge.cls} />
+                <span key={`${fen}-${moveBadge.cls}`} className="move-badge">
+                  <ClassBadge cls={moveBadge.cls} size="fill" />
                 </span>
               )}
             </div>

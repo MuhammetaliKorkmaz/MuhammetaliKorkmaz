@@ -21,15 +21,17 @@
   --accent-strong: #3d7df5;
   --accent-soft: rgba(110, 168, 254, 0.14);
 
-  /* Hamle sınıfları */
-  --brilliant: #1f9e9a;
-  --book: #b3926b;
-  --best: #5a9e4f;
-  --excellent: #74b04f;
-  --good: #8aa37a;
-  --inaccuracy: #e3b33d;
-  --mistake: #dd8236;
-  --blunder: #c9443f;
+  /* Hamle sınıfları (chess.com incelemesine benzer palet) */
+  --brilliant: #1baca6;
+  --great: #5c8bb0;
+  --best: #81b64c;
+  --excellent: #96bc4b;
+  --good: #96af8b;
+  --book: #a88865;
+  --inaccuracy: #f7c045;
+  --mistake: #ffa459;
+  --miss: #ff7769;
+  --blunder: #fa412d;
 
   /* Sonuçlar */
   --win: #4cc38a;
@@ -37,9 +39,9 @@
   --draw: #8f98a8;
 
   /* Tahta */
-  --sq-light: #dfe4e8;
-  --sq-dark: #8ea4b2;
-  --last-move: rgba(226, 196, 92, 0.62);
+  --sq-light: #ebecd0;
+  --sq-dark: #739552;
+  --last-move: rgba(245, 246, 130, 0.5);
 
   /* Tahta katmanları (etki alanı) */
   --ov-threat: 201, 78, 72;
@@ -180,11 +182,9 @@ tr.clickable:hover { background: var(--surface-2); }
 @keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
 
 /* Hamle sınıfı renkleri */
-.c-brilliant { color: var(--brilliant); } .c-book { color: var(--book); } .c-best { color: var(--best); } .c-excellent { color: var(--excellent); } .c-good { color: var(--text-2); }
-.c-inaccuracy { color: var(--inaccuracy); } .c-mistake { color: var(--mistake); } .c-blunder { color: var(--blunder); }
-.cls-icon { width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 11px; font-weight: 800; color: #0e1014; flex: none; }
-.cls-icon.brilliant { background: var(--brilliant); color: #fff; } .cls-icon.book { background: var(--book); } .cls-icon.best { background: var(--best); } .cls-icon.excellent { background: var(--excellent); }
-.cls-icon.good { background: var(--good); } .cls-icon.inaccuracy { background: var(--inaccuracy); } .cls-icon.mistake { background: var(--mistake); } .cls-icon.blunder { background: var(--blunder); color: #fff; }
+.c-brilliant { color: var(--brilliant); } .c-great { color: var(--great); } .c-best { color: var(--best); } .c-excellent { color: var(--excellent); }
+.c-good { color: var(--text-2); } .c-book { color: var(--book); } .c-inaccuracy { color: var(--inaccuracy); } .c-mistake { color: var(--mistake); }
+.c-miss { color: var(--miss); } .c-blunder { color: var(--blunder); }
 
 /* ---------- Analiz düzeni (tahta + panel) ---------- */
 .workspace {
@@ -279,27 +279,31 @@ details.summary-box[open] summary::before { transform: rotate(90deg); }
 details.summary-box p { margin: 6px 0 0; }
 
 /* Son hamle: hamle sınıfının renginde boyanır (chess.com tarzı) */
-.ov.last.cls-brilliant { background: rgba(31, 158, 154, .5); }
-.ov.last.cls-book { background: rgba(166, 132, 95, .5); }
-.ov.last.cls-best { background: rgba(93, 158, 72, .5); }
-.ov.last.cls-excellent { background: rgba(111, 174, 76, .48); }
-.ov.last.cls-good { background: rgba(124, 155, 106, .45); }
-.ov.last.cls-inaccuracy { background: rgba(232, 184, 60, .5); }
-.ov.last.cls-mistake { background: rgba(224, 123, 42, .5); }
-.ov.last.cls-blunder { background: rgba(201, 60, 55, .5); }
+.ov.last[class*='cls-'] { opacity: .5; }
+.ov.last.cls-brilliant { background: var(--brilliant); } .ov.last.cls-great { background: var(--great); }
+.ov.last.cls-best { background: var(--best); } .ov.last.cls-excellent { background: var(--excellent); }
+.ov.last.cls-good { background: var(--good); } .ov.last.cls-book { background: var(--book); }
+.ov.last.cls-inaccuracy { background: var(--inaccuracy); } .ov.last.cls-mistake { background: var(--mistake); }
+.ov.last.cls-miss { background: var(--miss); } .ov.last.cls-blunder { background: var(--blunder); }
 
-/* Hamle rozeti: oynanan taşın karesinin sağ üst köşesine taşar (chess.com tarzı) */
-.move-badge {
-  position: absolute; top: -14%; right: -14%; z-index: 30; pointer-events: none;
-  width: 44%; height: 44%; min-width: 22px; min-height: 22px;
-  border-radius: 50%; display: grid; place-items: center; color: #fff;
-  font-family: var(--font); font-weight: 800; font-size: max(11px, calc(var(--sq-size) * 0.2)); line-height: 1; letter-spacing: -0.06em;
-  text-shadow: 0 1px 1px rgba(0, 0, 0, .25);
-  box-shadow: 0 2px 5px rgba(0, 0, 0, .4), inset 0 0 0 1px rgba(255, 255, 255, .25);
-  animation: badgeIn .22s ease-out;
+/* Hamle sınıfı simgesi (ClassBadge) */
+.cls-badge {
+  display: inline-grid; place-items: center; flex: none; border-radius: 50%; color: #fff;
+  font-family: var(--font); font-weight: 800; line-height: 1; letter-spacing: -0.05em;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .35);
 }
-.move-badge svg { width: 56%; height: 56%; }
-.move-badge.brilliant { background: #1f9e9a; } .move-badge.book { background: #a6845f; } .move-badge.best { background: #5d9e48; }
-.move-badge.excellent { background: #6fae4c; } .move-badge.good { background: #7c9b6a; } .move-badge.inaccuracy { background: #d9a520; }
-.move-badge.mistake { background: #e07b2a; } .move-badge.blunder { background: #c93c37; }
+.cls-badge.brilliant { background: var(--brilliant); } .cls-badge.great { background: var(--great); }
+.cls-badge.best { background: var(--best); } .cls-badge.excellent { background: var(--excellent); }
+.cls-badge.good { background: var(--good); } .cls-badge.book { background: var(--book); }
+.cls-badge.inaccuracy { background: var(--inaccuracy); } .cls-badge.mistake { background: var(--mistake); }
+.cls-badge.miss { background: var(--miss); } .cls-badge.blunder { background: var(--blunder); }
+/* Tahtadaki rozet: oynanan taşın karesinin sağ üst köşesine taşar */
+.move-badge { position: absolute; top: -16%; right: -16%; width: 46%; height: 46%; min-width: 20px; min-height: 20px; z-index: 30; pointer-events: none; animation: badgeIn .2s ease-out; }
+.move-badge .cls-badge { box-shadow: 0 2px 6px rgba(0, 0, 0, .45); }
 @keyframes badgeIn { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+/* Oyun incelemesi sınıf tablosu (her iki oyuncu) */
+.review-table { display: grid; grid-template-columns: 1fr auto 40px 40px; gap: 4px 10px; align-items: center; font-size: 13px; }
+.review-table .hdr { color: var(--muted); font-size: 11.5px; text-align: center; }
+.review-table .num { text-align: center; font-weight: 700; }
+.review-table .lbl { color: var(--text-2); }

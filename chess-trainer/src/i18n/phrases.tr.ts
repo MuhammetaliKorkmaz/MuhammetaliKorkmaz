@@ -19,6 +19,14 @@ export type PhraseList = readonly string[];
 
 /** Hamle sınıfına göre ilk cümle. */
 export const CLASSIFICATION_PHRASES: Record<MoveClass, PhraseList> = {
+  great: [
+    '{move} harika bir hamle: bu pozisyonda iyi olan tek hamle buydu, diğer seçenekler belirgin şekilde kötüydü.',
+    'Harika: {move} — doğru yolu bulmak kolay değildi, alternatiflerin hepsi pozisyonu bozuyordu.',
+  ],
+  miss: [
+    '{move} ile bir fırsat kaçtı: rakip bir açık vermişti ve kazanç vardı, ama bu hamle onu değerlendirmiyor ({evalBefore} → {evalAfter}).',
+    '{move} — kaçırılan fırsat. Rakibin hatasını cezalandıracak hamle vardı; kazanma şansın %{loss} azaldı.',
+  ],
   brilliant: [
     '{move} parlak bir hamle (!!): bir taşı feda ediyorsun ama motor bunun en doğru yol olduğunu doğruluyor.',
     'Harika bir fikir: {move} ile taş feda ediyorsun; rakip almak isterse pozisyon senin lehine açılıyor.',
@@ -145,7 +153,7 @@ export const ACCURACY_PHRASES: readonly { min: number; phrases: PhraseList }[] =
 ];
 
 export const SUMMARY_PHRASES = {
-  counts: '{blunders} büyük hata, {mistakes} hata, {inaccuracies} kusur.',
+  counts: '{blunders} büyük hata, {mistakes} hata, {misses} kaçırılan fırsat, {inaccuracies} kusur.',
   noErrors: 'Hiç hata veya büyük hata yapmadın. 👏',
   phase: {
     opening: 'Hatalarının çoğu açılışta: açılış repertuvarını çalışmak en çok puanı kazandıracak alan.',

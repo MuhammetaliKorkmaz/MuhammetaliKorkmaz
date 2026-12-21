@@ -5,6 +5,7 @@
 import { useRef } from 'react';
 import type { Color, MoveAnalysis } from '@/domain/types';
 import { winPercent } from '@/domain/analysis/eval';
+import { isError } from '@/domain/analysis/classify';
 
 const W = 600;
 const H = 76;
@@ -22,7 +23,8 @@ export function EvalGraph({ moves, current, userColor, onSelect }: { moves: Move
   const y = (v: number) => H - (v / 100) * H;
   const line = values.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
   const area = `${line} L${W},${H} L0,${H} Z`;
-  const errors = moves.filter((m) => m.color === userColor && (m.classification === 'mistake' || m.classification === 'blunder' || m.classification === 'inaccuracy'));
+  // Kullanıcının hataları + parlak/harika hamleleri işaretlenir
+  const errors = moves.filter((m) => m.color === userColor && (isError(m.classification) || m.classification === 'brilliant' || m.classification === 'great'));
 
   const pick = (clientX: number) => {
     const r = ref.current!.getBoundingClientRect();

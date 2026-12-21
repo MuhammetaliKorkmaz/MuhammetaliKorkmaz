@@ -53,7 +53,7 @@ describe('oyun özeti', () => {
       moves: [mv(1, 'blunder', 35), mv(2, 'best', 0), mv(3, 'mistake', 22), mv(4, 'best', 0)],
     };
     const s = summarizeGame(analysis, 'w');
-    expect(s.counts).toEqual({ blunders: 1, mistakes: 1, inaccuracies: 0 });
+    expect(s.counts).toEqual({ blunders: 1, mistakes: 1, misses: 0, inaccuracies: 0 });
     expect(s.errorsByPhase.opening).toBe(2);
     expect(s.text).toContain('açılışta');
     expect(s.text).toContain('%65');

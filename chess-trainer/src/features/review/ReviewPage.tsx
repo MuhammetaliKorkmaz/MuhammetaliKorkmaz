@@ -5,7 +5,7 @@
  * Hepsi tek ekranda, kaydırmadan görünür.
  * Deneme modu: tahtada farklı bir hamle oyna → motor rakibin en iyi cevabını gösterir.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useApp, useJobs } from '@/app/AppContext';
@@ -14,7 +14,9 @@ import { buildMoveInsight } from '@/domain/explain/insight';
 import { summarizeGame } from '@/domain/explain/gameSummary';
 import { gameDeviation } from '@/application/explainMove';
 import type { BookDeviation } from '@/domain/openings/deviation';
-import type { Color, GameRecord } from '@/domain/types';
+import type { Color, GameAnalysis, GameRecord, MoveClass } from '@/domain/types';
+import { CLASS_ORDER } from '@/domain/analysis/classify';
+import { ClassBadge } from '@/ui/components/ClassBadge';
 import { ChessBoard, type BoardArrow, type SquareMarks } from '@/ui/components/ChessBoard';
 import { EvalBar } from '@/ui/components/EvalBar';
 import { EvalGraph } from '@/ui/components/EvalGraph';
@@ -24,7 +26,7 @@ import { Progress } from '@/ui/components/Explanation';
 import { Icon } from '@/ui/components/Icon';
 import { BoardLegend, LayerToggleBar, useLayerToggles } from '@/ui/components/BoardLayers';
 import { lineSteps, moveFlash, threatLayer } from '@/ui/board/overlays';
-import { OUTCOME_LABEL } from '@/i18n/tr';
+import { CLASS_LABEL, OUTCOME_LABEL } from '@/i18n/tr';
 import { AnalysisCache, usePositionAnalysis } from './usePositionAnalysis';
 import { InsightPanel } from './InsightPanel';
 
@@ -206,7 +208,7 @@ export function ReviewPage() {
   const queued = jobs.queued.includes(game.id);
   const moveItems = parsed.moves.map((m, i) => ({ ply: m.ply, san: m.san, classification: analysis?.moves[i]?.classification }));
   const summary = analysis ? summarizeGame(analysis, game.userColor, settings.openingPlyLimit) : undefined;
-  const errors = analysis?.moves.filter((m) => m.color === game.userColor && (m.classification === 'mistake' || m.classification === 'blunder')) ?? [];
+  const errors = analysis?.moves.filter((m) => m.color === game.userColor && (m.classification === 'mistake' || m.classification === 'miss' || m.classification === 'blunder')) ?? [];
   const lastMoveSquares = preview ? undefined : lastMove ? parseUci(lastMove.uci) : undefined;
   // Hamle rozeti: canlı değerlendirme (deneme modu dahil) veya kayıtlı analiz
   const badgeCls = insight?.classification ?? (!variation && ply > 0 ? analysis?.moves[ply - 1]?.classification : undefined);
@@ -273,9 +275,10 @@ export function ReviewPage() {
                 {summary && (
                   <details className="summary-box" style={{ flex: '1 1 100%' }}>
                     <summary>
-                      Oyun özeti · {summary.counts.blunders} büyük hata, {summary.counts.mistakes} hata, {summary.counts.inaccuracies} kusur
+                      Oyun incelemesi · {summary.counts.blunders} büyük hata, {summary.counts.mistakes} hata, {summary.counts.misses} kaçırılan fırsat
                     </summary>
                     <p>{summary.text}</p>
+                    <ReviewTable game={game} analysis={analysis} />
                   </details>
                 )}
               </div>
@@ -336,6 +339,31 @@ export function ReviewPage() {
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Chess.com incelemesindeki gibi: her sınıftan kaç hamle (beyaz / siyah). */
+function ReviewTable({ game, analysis }: { game: GameRecord; analysis: GameAnalysis }) {
+  const count = (cls: MoveClass, color: Color) => analysis.moves.filter((m) => m.classification === cls && m.color === color).length;
+  return (
+    <div className="review-table" style={{ marginTop: 10 }}>
+      <span />
+      <span />
+      <span className="hdr" title={game.white}>Beyaz</span>
+      <span className="hdr" title={game.black}>Siyah</span>
+      {CLASS_ORDER.map((cls) => (
+        <Fragment key={cls}>
+          <span className={`lbl c-${cls}`}>{CLASS_LABEL[cls]}</span>
+          <ClassBadge cls={cls} size={18} />
+          <span className={`num c-${cls}`}>{count(cls, 'w')}</span>
+          <span className={`num c-${cls}`}>{count(cls, 'b')}</span>
+        </Fragment>
+      ))}
+      <span className="lbl">İsabet</span>
+      <span />
+      <span className="num">{analysis.accuracy.w}</span>
+      <span className="num">{analysis.accuracy.b}</span>
     </div>
   );
 }

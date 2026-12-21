@@ -17,13 +17,15 @@ export const PIECE_NAME: Record<PieceType, string> = {
 };
 
 export const CLASS_LABEL: Record<MoveClass, string> = {
-  brilliant: 'Parlak hamle',
+  brilliant: 'Parlak',
+  great: 'Harika',
   book: 'Kitap hamlesi',
   best: 'En iyi hamle',
   excellent: 'Mükemmel',
   good: 'İyi',
   inaccuracy: 'Kusurlu',
   mistake: 'Hata',
+  miss: 'Kaçırılan fırsat',
   blunder: 'Büyük hata',
 };
 

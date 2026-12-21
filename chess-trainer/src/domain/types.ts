@@ -69,12 +69,14 @@ export interface GameRecord {
 
 export type MoveClass =
   | 'brilliant'
+  | 'great'
   | 'book'
   | 'best'
   | 'excellent'
   | 'good'
   | 'inaccuracy'
   | 'mistake'
+  | 'miss'
   | 'blunder';
 
 export interface MoveAnalysis {

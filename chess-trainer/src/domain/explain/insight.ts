@@ -132,7 +132,7 @@ export function buildMoveInsight(input: BuildInsightInput): MoveInsight {
     moveLabel: `${moveNumberLabel(ply)}${applied.san}`,
     phase,
     played,
-    classification: classifyMove({ uci: playedUci, before, winPercentLoss, fenBefore, inBook: input.book?.inBook }),
+    classification: classifyMove({ uci: playedUci, before, after, winPercentLoss, fenBefore, inBook: input.book?.inBook }),
     winPercentLoss,
     evalBefore,
     evalAfter,

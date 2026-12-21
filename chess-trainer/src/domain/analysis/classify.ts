@@ -1,7 +1,8 @@
 import type { Color, GameAnalysis, MoveAnalysis, MoveClass, PositionAnalysis, Score } from '../types';
 import { moveAccuracy, winPercentFor } from './eval';
+import { Chess } from 'chess.js';
 import { sideToMove } from '../chess/notation';
-import { isSacrifice } from '../motifs/motifs';
+import { isSacrifice, materialSwing } from '../motifs/motifs';
 
 /** Eşikler (kazanma yüzdesi kaybı). Ayarlanabilir olması için dışa açık. */
 export const CLASS_THRESHOLDS = {
@@ -37,19 +38,27 @@ export const BRILLIANT = {
   maxWinBefore: 95,
 } as const;
 
+/** Harika hamle (!): tek iyi hamle — ikinci en iyi aday bu kadar (kazanma yüzdesi) kötüyse */
+export const GREAT = { minGap: 20, minWinAfter: 35 } as const;
+/** Kaçırılan fırsat: en iyi hamle en az bu kadar materyal (piyon) kazandırıyordu ve oynanan hamle kazandırmadı */
+export const MISS = { minGain: 2 } as const;
+
 export function classifyMove(params: {
   uci: string;
   before: PositionAnalysis;
   winPercentLoss: number;
   inBook?: boolean;
-  /** Verilirse taş fedası kontrol edilir ve "parlak hamle" (!!) sınıfı kullanılabilir */
+  /** Verilirse taş fedası/kaçırılan fırsat kontrol edilir ("parlak", "kaçırılan fırsat" sınıfları) */
   fenBefore?: string;
+  /** Hamleden sonraki analiz — kaçırılan fırsat kontrolü için */
+  after?: PositionAnalysis;
 }): MoveClass {
-  const { uci, before, winPercentLoss, inBook, fenBefore } = params;
+  const { uci, before, winPercentLoss, inBook, fenBefore, after } = params;
   if (inBook && winPercentLoss < CLASS_THRESHOLDS.inaccuracy) return 'book';
   if (fenBefore && isBrilliant(fenBefore, uci, before, winPercentLoss)) return 'brilliant';
-  if (before.lines[0]?.pv[0] === uci) return 'best';
+  if (before.lines[0]?.pv[0] === uci) return fenBefore && isGreat(fenBefore, uci, before) ? 'great' : 'best';
   if (winPercentLoss >= CLASS_THRESHOLDS.blunder) return 'blunder';
+  if (fenBefore && after && winPercentLoss >= CLASS_THRESHOLDS.inaccuracy && isMiss(fenBefore, uci, before, after)) return 'miss';
   if (winPercentLoss >= CLASS_THRESHOLDS.mistake) return 'mistake';
   if (winPercentLoss >= CLASS_THRESHOLDS.inaccuracy) return 'inaccuracy';
   if (winPercentLoss >= CLASS_THRESHOLDS.good) return 'good';
@@ -68,9 +77,38 @@ export function isBrilliant(fenBefore: string, uci: string, before: PositionAnal
   return isSacrifice(fenBefore, uci);
 }
 
-export function isError(c: MoveClass): boolean {
-  return c === 'inaccuracy' || c === 'mistake' || c === 'blunder';
+/**
+ * En iyi hamle tek iyi hamleyse (diğer adaylar belirgin şekilde kötü) "harika".
+ * Bariz "tek hamleler" sayılmaz: taş alma/geri alma ve şah altından kaçış.
+ */
+export function isGreat(fenBefore: string, uci: string, before: PositionAnalysis): boolean {
+  const [first, second] = before.lines;
+  if (!first || !second) return false;
+  const chess = new Chess(fenBefore);
+  if (chess.inCheck()) return false;
+  const target = chess.get(uci.slice(2, 4) as never);
+  if (target) return false;
+  const mover = sideToMove(fenBefore);
+  const w1 = winPercentFor(first.score, mover);
+  return w1 >= GREAT.minWinAfter && w1 - winPercentFor(second.score, mover) >= GREAT.minGap;
 }
+
+/** Rakibin hatasıyla gelen materyal kazanma fırsatı kaçırıldı mı? */
+export function isMiss(fenBefore: string, uci: string, before: PositionAnalysis, after: PositionAnalysis): boolean {
+  const bestPv = before.lines[0]?.pv;
+  if (!bestPv?.length) return false;
+  const mover = sideToMove(fenBefore);
+  const bestGain = materialSwing(fenBefore, bestPv.slice(0, 6), mover);
+  const playedGain = materialSwing(fenBefore, [uci, ...(after.lines[0]?.pv ?? [])].slice(0, 6), mover);
+  return bestGain >= MISS.minGain && playedGain < bestGain - 1.5;
+}
+
+export function isError(c: MoveClass): boolean {
+  return c === 'inaccuracy' || c === 'mistake' || c === 'miss' || c === 'blunder';
+}
+
+/** Hamle listesi ve özetlerde gösterilecek sınıf sırası (chess.com incelemesiyle aynı sıra) */
+export const CLASS_ORDER: MoveClass[] = ['brilliant', 'great', 'best', 'excellent', 'good', 'book', 'inaccuracy', 'mistake', 'miss', 'blunder'];
 
 /** Oyun isabeti: hamle isabetlerinin ortalaması (taraf başına). */
 export function gameAccuracy(moves: MoveAnalysis[]): GameAnalysis['accuracy'] {
@@ -82,13 +120,16 @@ export function gameAccuracy(moves: MoveAnalysis[]): GameAnalysis['accuracy'] {
   return { w: acc('w'), b: acc('b') };
 }
 
+/** Metin sembolleri (PGN tarzı); tahtada ve listede ClassBadge simgeleri kullanılır. */
 export const CLASS_SYMBOL: Record<MoveClass, string> = {
   brilliant: '!!',
+  great: '!',
   book: '📖',
   best: '★',
-  excellent: '!',
+  excellent: '👍',
   good: '✓',
   inaccuracy: '?!',
   mistake: '?',
+  miss: '✕',
   blunder: '??',
 };

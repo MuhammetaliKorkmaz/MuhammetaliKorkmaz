@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { MoveClass } from '@/domain/types';
-import { CLASS_SYMBOL } from '@/domain/analysis/classify';
+import { isError } from '@/domain/analysis/classify';
+import { ClassBadge } from './ClassBadge';
 
 export interface MoveListItem {
   ply: number;
@@ -8,7 +9,6 @@ export interface MoveListItem {
   classification?: MoveClass;
 }
 
-const SHOW_SYMBOL: MoveClass[] = ['brilliant', 'book', 'best', 'inaccuracy', 'mistake', 'blunder'];
 
 /** Numaralı hamle listesi. current: seçili ply (0 = başlangıç pozisyonu). Seçili hamle görünür alana kaydırılır. */
 export function MoveList({ moves, current, onSelect }: { moves: MoveListItem[]; current: number; onSelect: (ply: number) => void }) {
@@ -22,10 +22,8 @@ export function MoveList({ moves, current, onSelect }: { moves: MoveListItem[]; 
   const cell = (m?: MoveListItem) =>
     m ? (
       <span className={`mv ${m.ply === current ? 'current' : ''}`} onClick={() => onSelect(m.ply)}>
-        <span className={m.classification && ['inaccuracy', 'mistake', 'blunder'].includes(m.classification) ? `c-${m.classification}` : ''}>{m.san}</span>
-        {m.classification && SHOW_SYMBOL.includes(m.classification) && (
-          <span className={`sym c-${m.classification}`}>{CLASS_SYMBOL[m.classification]}</span>
-        )}
+        {m.classification && <ClassBadge cls={m.classification} size={15} />}
+        <span className={m.classification && (isError(m.classification) || m.classification === 'brilliant' || m.classification === 'great') ? `c-${m.classification}` : ''}>{m.san}</span>
       </span>
     ) : (
       <span />

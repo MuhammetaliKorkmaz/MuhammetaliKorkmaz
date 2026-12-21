@@ -9,7 +9,8 @@ import type { MoveInsight } from '@/domain/explain/insight';
 import { explainWithTemplate } from '@/domain/explain/templateExplainer';
 import { humanMoveStats } from '@/application/explainMove';
 import { CLASS_LABEL, CONCEPT_LABEL, MOTIF_LABEL } from '@/i18n/tr';
-import { CLASS_SYMBOL, isError } from '@/domain/analysis/classify';
+import { isError } from '@/domain/analysis/classify';
+import { ClassBadge } from '@/ui/components/ClassBadge';
 import { formatScore } from '@/domain/analysis/eval';
 import { Explanation } from '@/ui/components/Explanation';
 import { Icon } from '@/ui/components/Icon';
@@ -23,7 +24,7 @@ interface Props {
 }
 
 export function ClassIcon({ cls }: { cls: MoveInsight['classification'] }) {
-  return <span className={`cls-icon ${cls}`}>{CLASS_SYMBOL[cls] || '✓'}</span>;
+  return <ClassBadge cls={cls} size={26} />;
 }
 
 export function InsightPanel({ insight, onTryLine, onPreview }: Props) {
