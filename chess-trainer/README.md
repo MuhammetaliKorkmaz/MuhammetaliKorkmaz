@@ -25,6 +25,14 @@ Senin ve kardeşinin bilgisayarında çalışır; tüm veriler o bilgisayarda ka
   - Kendi oyunlarından beyaz ve siyah için **repertuvar ağacı**: her hamlede kaç oyun, puan yüzdesi, ortalama kayıp.
   - **Kitapla karşılaştırma** (Lichess ustalar veritabanı): kitaptan ilk nerede çıkıldığı, kitapta ne oynandığı.
   - **Tekrar eden açılış hataları:** aynı pozisyonda kaç kez hata yaptığın.
+- **Görsel tahta.**
+  - Motorun en iyi 3 adayı renkli oklarla; bir varyantın üzerine gelince ilk 4 hamlesi numaralı oklarla önizlenir.
+  - Tehdit okları: kırmızı = senin taşın tehlikede, sarı = rakibin alınabilir taşı.
+  - Taş etkileşimi: her hamleden sonra yeni taşın tehdit ettiği (kırmızı), koruduğu (yeşil), kontrol ettiği (mavi)
+    kareler ve açılan hatlar (ör. piyon çekilince filin çaprazı, camgöbeği; rakibe açılan hatlar turuncu) anlık parlar.
+  - Bir taşa tıklayınca etki alanı ve gidebileceği kareler görünür; tıkla-tıkla veya sürükleyerek oynanır.
+  - Değerlendirme grafiği: tıklanan noktadaki hamleye gider, hataların renkli noktalarla işaretlidir.
+  - Klavye: ← → hamle, ↑ ↓ baş/son, F tahtayı çevir, Esc ana oyuna dön.
 - **Antrenman kartları (aralıklı tekrar).** Analiz edilen oyunlardaki hatalarından otomatik bulmaca üretilir
   (elle bulmaca hazırlamaya gerek yok): açılış hataları, oyun hataları ve rakibin hatasını cezalandırmayı kaçırdığın
   anlar. Doğru bildiklerin seyrek, yanlış yaptıkların sık karşına çıkar. Yanlış bir hamle oynarsan neden yanlış
@@ -94,7 +102,7 @@ src/
   domain/          Saf satranç ve öğrenme mantığı (React, tarayıcı, ağ YOK) — en çok test edilen kısım
     types.ts         Veri modelleri (oyun, analiz, kart, ayarlar)
     ports.ts         Dış dünyadan beklenen yetenekler: AnalysisEngine, OpeningBook, HumanMovePredictor
-    chess/           PGN/UCI/SAN dönüşümleri, motif tespiti için tahta geometrisi
+    chess/           PGN/UCI/SAN dönüşümleri, tahta geometrisi, taş etkileşimi (influence.ts)
     analysis/        Kazanma yüzdesi, hamle sınıflandırma, isabet
     motifs/          Taktik motif tespiti (çatal, açmaz, asılı taş, şah güvenliği...)
     concepts/        Konumsal kavram tespiti (gelişim, rok, merkez, piyon yapısı, açık hat...)
@@ -108,7 +116,7 @@ src/
   storage/         IndexedDB (Dexie) şeması, depolar, yedekleme
   application/     Kullanım senaryoları: oyun analizi, senkron, açıklama, arka plan analiz kuyruğu, bağımlılık kabı
   features/        Ekranlar: games, review, openings, training, settings
-  ui/              Ortak bileşenler (tahta, değerlendirme çubuğu, hamle listesi) ve tema (theme.css)
+  ui/              Ortak bileşenler (tahta, grafik, hamle listesi), tahta katmanları (board/overlays.ts) ve tema (theme.css)
   i18n/            Türkçe etiketler ve hazır cümle bankası (phrases.tr.ts)
 ```
 

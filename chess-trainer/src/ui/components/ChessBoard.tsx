@@ -1,36 +1,115 @@
 /**
- * Tahta bileşeni: react-chessboard üzerine ince bir katman.
- * Hamle yasallığını chess.js ile kontrol eder; dışarıya sadece UCI hamle bildirir.
+ * Tahta bileşeni: react-chessboard üzerine katmanlar ekler.
+ *  - Oklar (motor varyantları, tehditler)
+ *  - Kare katmanları: son hamle, tehdit/koruma/kontrol, açılan hatlar, numaralı etiketler
+ *  - Hamle sonrası anlık parlama (flashKey değişince yeniden oynar)
+ *  - Sürükle-bırak VE tıkla-oyna; seçili taşın yasal kareleri ve etki alanı
  * Başka bir tahta kütüphanesine geçmek gerekirse sadece bu dosya değişir.
  */
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Chessboard } from 'react-chessboard';
 import { Chess } from 'chess.js';
 import type { Color } from '@/domain/types';
+import { legalTargets, pieceInfluence } from '@/domain/chess/influence';
+
+export type OverlayKind = 'last' | 'selected' | 'threat' | 'defend' | 'control' | 'opened' | 'opp' | 'exposed' | 'target' | 'legal' | 'capture' | 'step';
+
+export interface SquareMark {
+  kind: OverlayKind;
+  /** Karenin köşesinde gösterilecek kısa etiket (ör. varyant adım numarası) */
+  label?: string;
+}
+
+export type SquareMarks = Record<string, SquareMark[]>;
 
 export interface BoardArrow {
   from: string;
   to: string;
-  color?: string;
+  color: string;
 }
 
 interface Props {
   fen: string;
   orientation?: Color;
   arrows?: BoardArrow[];
-  highlight?: { from: string; to: string };
-  /** Verilirse kullanıcı taş oynatabilir; hamle yasal ise UCI ile çağrılır. */
+  lastMove?: { from: string; to: string };
+  /** Kalıcı kare katmanları */
+  marks?: SquareMarks;
+  /** Anlık parlayan katmanlar; flashKey her değiştiğinde animasyon yeniden oynar */
+  flash?: { key: string; marks: SquareMarks };
+  /** Verilirse kullanıcı taş oynatabilir; yasal hamle UCI ile bildirilir */
   onMove?: (uci: string) => void;
   /** Sadece bu renkteki taşlar oynatılabilir */
   movableColor?: Color;
+  /** Bir taşa tıklanınca etki alanını göster */
+  inspect?: boolean;
 }
 
-export function ChessBoard({ fen, orientation = 'w', arrows = [], highlight, onMove, movableColor }: Props) {
-  const squareStyles = useMemo(() => {
-    if (!highlight) return {};
-    const style = { background: 'rgba(255, 214, 80, 0.38)' };
-    return { [highlight.from]: style, [highlight.to]: style };
-  }, [highlight]);
+export function addMark(marks: SquareMarks, square: string, mark: SquareMark) {
+  (marks[square] ??= []).push(mark);
+}
+
+export function ChessBoard({ fen, orientation = 'w', arrows = [], lastMove, marks, flash, onMove, movableColor, inspect = true }: Props) {
+  const [selected, setSelected] = useState<string | null>(null);
+  useEffect(() => setSelected(null), [fen]);
+
+  const turn = (fen.split(' ')[1] ?? 'w') as Color;
+  const canMoveColor = (c: Color) => !!onMove && c === turn && (!movableColor || c === movableColor);
+
+  const tryMove = (from: string, to: string): boolean => {
+    if (!onMove) return false;
+    const chess = new Chess(fen);
+    const piece = chess.get(from as never);
+    const promotion = piece?.type === 'p' && (to[1] === '8' || to[1] === '1') ? 'q' : undefined;
+    try {
+      const m = chess.move({ from, to, promotion });
+      onMove(`${m.from}${m.to}${m.promotion ?? ''}`);
+      setSelected(null);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  // Seçili taşın katmanları: yasal kareler + etki alanı
+  const selectionMarks = useMemo(() => {
+    const out: SquareMarks = {};
+    if (!selected) return out;
+    addMark(out, selected, { kind: 'selected' });
+    const chess = new Chess(fen);
+    const piece = chess.get(selected as never);
+    if (!piece) return out;
+    if (inspect) {
+      const inf = pieceInfluence(fen, selected);
+      inf.threats.forEach((s) => addMark(out, s, { kind: 'threat' }));
+      inf.defends.forEach((s) => addMark(out, s, { kind: 'defend' }));
+      inf.controls.forEach((s) => addMark(out, s, { kind: 'control' }));
+    }
+    if (canMoveColor(piece.color as Color)) {
+      for (const to of legalTargets(fen, selected)) addMark(out, to, { kind: chess.get(to as never) ? 'capture' : 'legal' });
+    }
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected, fen, inspect, onMove, movableColor]);
+
+  const onSquareClick = (square: string) => {
+    const chess = new Chess(fen);
+    const piece = chess.get(square as never);
+    if (selected && selected !== square && tryMove(selected, square)) return;
+    if (piece && (inspect || canMoveColor(piece.color as Color))) setSelected(square === selected ? null : square);
+    else setSelected(null);
+  };
+
+  const staticMarks = useMemo(() => {
+    const out: SquareMarks = {};
+    if (lastMove) {
+      addMark(out, lastMove.from, { kind: 'last' });
+      addMark(out, lastMove.to, { kind: 'last' });
+    }
+    for (const [s, list] of Object.entries(marks ?? {})) list.forEach((m) => addMark(out, s, m));
+    for (const [s, list] of Object.entries(selectionMarks)) list.forEach((m) => addMark(out, s, m));
+    return out;
+  }, [lastMove, marks, selectionMarks]);
 
   return (
     <div className="board">
@@ -39,29 +118,26 @@ export function ChessBoard({ fen, orientation = 'w', arrows = [], highlight, onM
           position: fen,
           boardOrientation: orientation === 'w' ? 'white' : 'black',
           allowDragging: !!onMove,
-          arrows: arrows.map((a) => ({ startSquare: a.from, endSquare: a.to, color: a.color ?? 'rgba(80,160,255,0.8)' })),
-          squareStyles,
-          darkSquareStyle: { backgroundColor: '#7a8ba3' },
-          lightSquareStyle: { backgroundColor: '#dfe5ee' },
-          canDragPiece: ({ piece }) => {
-            if (!onMove) return false;
-            const color = piece.pieceType[0] as Color;
-            const turn = fen.split(' ')[1] as Color;
-            return color === turn && (!movableColor || color === movableColor);
-          },
-          onPieceDrop: ({ sourceSquare, targetSquare }) => {
-            if (!onMove || !targetSquare) return false;
-            const chess = new Chess(fen);
-            const piece = chess.get(sourceSquare as never);
-            const isPromotion = piece?.type === 'p' && (targetSquare[1] === '8' || targetSquare[1] === '1');
-            try {
-              const m = chess.move({ from: sourceSquare, to: targetSquare, promotion: isPromotion ? 'q' : undefined });
-              onMove(`${m.from}${m.to}${m.promotion ?? ''}`);
-              return true;
-            } catch {
-              return false;
-            }
-          },
+          animationDurationInMs: 180,
+          arrows: arrows.map((a) => ({ startSquare: a.from, endSquare: a.to, color: a.color })),
+          darkSquareStyle: { backgroundColor: 'var(--sq-dark)' },
+          lightSquareStyle: { backgroundColor: 'var(--sq-light)' },
+          squareRenderer: ({ square, children }) => (
+            <div className="sq">
+              {staticMarks[square]?.map((m, i) => (
+                <div key={`s${i}${m.kind}`} className={`ov ${m.kind === 'capture' ? 'legal capture' : m.kind}`}>
+                  {m.label && <span className="lbl">{m.label}</span>}
+                </div>
+              ))}
+              {flash?.marks[square]?.map((m, i) => (
+                <div key={`${flash.key}-${i}-${m.kind}`} className={`ov flash ${m.kind}`} />
+              ))}
+              {children}
+            </div>
+          ),
+          canDragPiece: ({ piece }) => canMoveColor(piece.pieceType[0] as Color),
+          onPieceDrop: ({ sourceSquare, targetSquare }) => (targetSquare ? tryMove(sourceSquare, targetSquare) : false),
+          onSquareClick: ({ square }) => onSquareClick(square),
         }}
       />
     </div>

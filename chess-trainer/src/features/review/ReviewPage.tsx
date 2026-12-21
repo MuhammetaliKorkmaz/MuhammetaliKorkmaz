@@ -1,22 +1,29 @@
 /**
- * Oyun inceleme: hamle hamle analiz, "neden?" açıklaması ve deneme (varyant) modu.
- * Deneme modu: tahtada farklı bir hamle oyna → motor rakibin en iyi cevabını gösterir
- * ("bunu oynarsan rakip şunu yapar").
+ * Oyun inceleme — uygulamanın ana ekranı.
+ * Sol: tahta (oklar, tehditler, etki parlaması), değerlendirme çubuğu, gezinme.
+ * Sağ: oyun başlığı, değerlendirme grafiği, hamle listesi, "neden?" açıklaması, motor adayları.
+ * Hepsi tek ekranda, kaydırmadan görünür.
+ * Deneme modu: tahtada farklı bir hamle oyna → motor rakibin en iyi cevabını gösterir.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useApp, useJobs } from '@/app/AppContext';
-import { applyUci, formatLine, parsePgn, parseUci, pvToSan } from '@/domain/chess/notation';
+import { applyUci, formatLine, moveNumberLabel, parsePgn, parseUci, pvToSan } from '@/domain/chess/notation';
 import { buildMoveInsight } from '@/domain/explain/insight';
 import { summarizeGame } from '@/domain/explain/gameSummary';
 import { gameDeviation } from '@/application/explainMove';
 import type { BookDeviation } from '@/domain/openings/deviation';
-import { ChessBoard, type BoardArrow } from '@/ui/components/ChessBoard';
+import type { Color, GameRecord } from '@/domain/types';
+import { ChessBoard, type BoardArrow, type SquareMarks } from '@/ui/components/ChessBoard';
 import { EvalBar } from '@/ui/components/EvalBar';
+import { EvalGraph } from '@/ui/components/EvalGraph';
 import { MoveList } from '@/ui/components/MoveList';
 import { EngineLines } from '@/ui/components/EngineLines';
 import { Progress } from '@/ui/components/Explanation';
+import { Icon } from '@/ui/components/Icon';
+import { BoardLegend, LayerToggleBar, useLayerToggles } from '@/ui/components/BoardLayers';
+import { candidateArrows, lineSteps, moveFlash, threatLayer } from '@/ui/board/overlays';
 import { OUTCOME_LABEL } from '@/i18n/tr';
 import { AnalysisCache, usePositionAnalysis } from './usePositionAnalysis';
 import { InsightPanel } from './InsightPanel';
@@ -43,8 +50,11 @@ export function ReviewPage() {
   const initialPly = Number(search.get('ply')) || 0;
   const [ply, setPly] = useState(initialPly);
   const [variation, setVariation] = useState<Variation | null>(null);
+  const [preview, setPreview] = useState<{ fen: string; pv: string[] } | null>(null);
+  const [flipped, setFlipped] = useState(false);
+  const [toggles, toggle] = useLayerToggles();
   const [deviation, setDeviation] = useState<BookDeviation | null | undefined>(undefined);
-  const [deviationError, setDeviationError] = useState('');
+  const [deviationState, setDeviationState] = useState<'idle' | 'loading' | string>('idle');
 
   // Kayıtlı analizi oturum önbelleğine yükle → ana hat pozisyonları için motor tekrar çalışmaz
   const cache = useMemo(() => new AnalysisCache(), [gameId]);
@@ -55,12 +65,15 @@ export function ReviewPage() {
     });
   }, [analysis, cache]);
 
-  // Oyun (veya ?ply=) değişince başa/istenen hamleye git
   useEffect(() => {
     setPly(initialPly);
     setVariation(null);
     setDeviation(undefined);
+    setDeviationState('idle');
   }, [gameId, initialPly]);
+  useEffect(() => {
+    if (game) void services.repos.deviations.get(game.id).then((d) => d !== undefined && setDeviation(d));
+  }, [game, services]);
 
   const varFens = useMemo(() => {
     if (!variation) return [];
@@ -74,7 +87,6 @@ export function ReviewPage() {
   }, [variation, fens]);
 
   const currentFen = variation ? varFens[variation.index] : fens[ply];
-  // Şu anki pozisyona götüren hamle (açıklanacak hamle)
   const lastMove = useMemo(() => {
     if (variation && variation.index > 0) return { fenBefore: varFens[variation.index - 1]!, uci: variation.moves[variation.index - 1]! };
     if (!variation && ply > 0 && parsed) return { fenBefore: fens[ply - 1]!, uci: parsed.moves[ply - 1]!.uci };
@@ -88,8 +100,8 @@ export function ReviewPage() {
   const insight = useMemo(() => {
     if (!lastMove || !before?.lines.length || !current?.lines.length) return undefined;
     if (before.fen !== lastMove.fenBefore || current.fen !== currentFen) return undefined;
-    const bookPly = deviation ? deviation.ply : undefined;
     const mainPly = variation ? undefined : ply;
+    const bookPly = deviation ? deviation.ply : undefined;
     return buildMoveInsight({
       fenBefore: lastMove.fenBefore,
       playedUci: lastMove.uci,
@@ -107,8 +119,14 @@ export function ReviewPage() {
   }, [lastMove, before, current, currentFen, deviation, variation, ply]);
 
   const total = fens.length - 1;
+  const goto = useCallback((p: number) => {
+    setVariation(null);
+    setPreview(null);
+    setPly(Math.max(0, Math.min(total, p)));
+  }, [total]);
   const step = useCallback(
     (delta: number) => {
+      setPreview(null);
       if (variation) {
         const next = variation.index + delta;
         if (next < 0) return setVariation(null);
@@ -120,16 +138,23 @@ export function ReviewPage() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement).tagName === 'INPUT' || (e.target as HTMLElement).tagName === 'TEXTAREA') return;
+      const tag = (e.target as HTMLElement).tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (e.key === 'ArrowLeft') step(-1);
-      if (e.key === 'ArrowRight') step(1);
-      if (e.key === 'Escape') setVariation(null);
+      else if (e.key === 'ArrowRight') step(1);
+      else if (e.key === 'ArrowUp') goto(0);
+      else if (e.key === 'ArrowDown') goto(total);
+      else if (e.key === 'Escape') setVariation(null);
+      else if (e.key === 'f') setFlipped((f) => !f);
+      else return;
+      e.preventDefault();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [step]);
+  }, [step, goto, total]);
 
   const onBoardMove = (uci: string) => {
+    setPreview(null);
     if (!variation && parsed && parsed.moves[ply]?.uci === uci) return setPly(ply + 1);
     if (variation) {
       const moves = [...variation.moves.slice(0, variation.index), uci];
@@ -138,12 +163,10 @@ export function ReviewPage() {
   };
 
   const tryLine = (fen: string, pv: string[]) => {
+    setPreview(null);
     if (variation) {
       const at = varFens.indexOf(fen);
-      if (at >= 0) {
-        setVariation({ ...variation, moves: [...variation.moves.slice(0, at), ...pv], index: at + 1 });
-        return;
-      }
+      if (at >= 0) return setVariation({ ...variation, moves: [...variation.moves.slice(0, at), ...pv], index: at + 1 });
     }
     const basePly = fens.indexOf(fen);
     setVariation({ basePly: basePly >= 0 ? basePly : ply, moves: pv, index: 1 });
@@ -151,102 +174,155 @@ export function ReviewPage() {
 
   const checkBook = async () => {
     if (!game) return;
-    setDeviationError('');
+    setDeviationState('loading');
     try {
       setDeviation(await gameDeviation(game, { book: services.book, repos: services.repos }, settings.openingPlyLimit));
+      setDeviationState('idle');
     } catch (e) {
-      setDeviationError(e instanceof Error ? e.message : String(e));
+      setDeviationState(e instanceof Error ? e.message : String(e));
     }
   };
-  useEffect(() => {
-    // Önbellekte varsa kitaptan çıkış bilgisini sessizce yükle
-    if (game) void services.repos.deviations.get(game.id).then((d) => d !== undefined && setDeviation(d));
-  }, [game, services]);
 
-  if (game === undefined) return <p className="muted">Yükleniyor…</p>;
-  if (!game || !parsed) return <p>Oyun bulunamadı. <Link to="/games">Oyunlara dön</Link></p>;
+  // ---- Tahta katmanları ----
+  const boardFen = preview?.fen ?? currentFen ?? fens[0]!;
+  const { arrows, marks } = useMemo(() => {
+    if (preview) return lineSteps(preview.pv);
+    const arrows: BoardArrow[] = [];
+    const marks: SquareMarks = {};
+    if (!currentFen || !game) return { arrows, marks };
+    if (toggles.threats) arrows.push(...threatLayer(currentFen, game.userColor));
+    if (toggles.candidates && current?.fen === currentFen) arrows.push(...candidateArrows(current.lines));
+    return { arrows, marks };
+  }, [preview, currentFen, current, toggles, game]);
+  const flash = useMemo(
+    () => (toggles.influence && lastMove && !preview ? { key: lastMove.fenBefore + lastMove.uci, marks: moveFlash(lastMove.fenBefore, lastMove.uci) } : undefined),
+    [toggles.influence, lastMove, preview],
+  );
 
+  if (game === undefined) return <div className="page muted">Yükleniyor…</div>;
+  if (!game || !parsed) return <div className="page">Oyun bulunamadı. <Link to="/games">Oyunlara dön</Link></div>;
+
+  const orientation: Color = flipped ? (game.userColor === 'w' ? 'b' : 'w') : game.userColor;
   const running = jobs.running?.gameId === game.id ? jobs.running.progress : undefined;
   const queued = jobs.queued.includes(game.id);
-  const arrows: BoardArrow[] = [];
-  const bestHere = current?.lines[0]?.pv[0];
-  if (bestHere && current?.fen === currentFen) {
-    const { from, to } = parseUci(bestHere);
-    arrows.push({ from, to, color: 'rgba(47,191,159,0.85)' });
-  }
-  const highlight = lastMove ? parseUci(lastMove.uci) : undefined;
   const moveItems = parsed.moves.map((m, i) => ({ ply: m.ply, san: m.san, classification: analysis?.moves[i]?.classification }));
+  const summary = analysis ? summarizeGame(analysis, game.userColor, settings.openingPlyLimit) : undefined;
+  const errors = analysis?.moves.filter((m) => m.color === game.userColor && (m.classification === 'mistake' || m.classification === 'blunder')) ?? [];
+  const lastMoveSquares = preview ? undefined : lastMove ? parseUci(lastMove.uci) : undefined;
 
   return (
-    <div className="stack">
-      <div className="row">
-        <Link to="/games">← Oyunlar</Link>
-        <h1 style={{ margin: 0 }}>
-          {game.white} ({game.whiteElo ?? '?'}) – {game.black} ({game.blackElo ?? '?'})
-        </h1>
-        <span className={`badge ${game.outcome}`}>{OUTCOME_LABEL[game.outcome]}</span>
-        <span className="muted small">{game.openingName ?? game.eco}</span>
-        {game.url && <a href={game.url} target="_blank" rel="noreferrer" className="small">Chess.com'da aç</a>}
+    <div className="workspace">
+      {/* ---------------- Tahta ---------------- */}
+      <div className="board-col">
+        <PlayerStrip game={game} color={orientation === 'w' ? 'b' : 'w'} />
+        <div className="board-frame">
+          <EvalBar score={current?.fen === currentFen ? current?.lines[0]?.score : undefined} orientation={orientation} />
+          <ChessBoard fen={boardFen} orientation={orientation} arrows={arrows} marks={marks} lastMove={lastMoveSquares} flash={flash} onMove={preview ? undefined : onBoardMove} />
+        </div>
+        <PlayerStrip game={game} color={orientation} />
+        <div className="board-toolbar">
+          <button className="icon" title="Başa (↑)" onClick={() => (variation ? setVariation({ ...variation, index: 0 }) : goto(0))}><Icon name="first" /></button>
+          <button className="icon" title="Geri (←)" onClick={() => step(-1)}><Icon name="prev" /></button>
+          <button className="icon" title="İleri (→)" onClick={() => step(1)}><Icon name="next" /></button>
+          <button className="icon" title="Sona (↓)" onClick={() => (variation ? setVariation({ ...variation, index: variation.moves.length }) : goto(total))}><Icon name="last" /></button>
+          <button className="icon ghost" title="Tahtayı çevir (F)" onClick={() => setFlipped((f) => !f)}><Icon name="flip" /></button>
+          <span className="spacer" />
+          <LayerToggleBar toggles={toggles} onToggle={toggle} />
+        </div>
+        <BoardLegend toggles={toggles} />
       </div>
 
-      <div className="grid-2">
-        <div className="stack">
-          <div className="board-wrap">
-            <EvalBar score={current?.lines[0]?.score} orientation={game.userColor} />
-            <ChessBoard fen={currentFen ?? fens[0]!} orientation={game.userColor} arrows={arrows} highlight={highlight} onMove={onBoardMove} />
-          </div>
+      {/* ---------------- Panel ---------------- */}
+      <div className="panel-col">
+        <div className="card stack" style={{ gap: 8, padding: '10px 14px' }}>
           <div className="row">
-            <button onClick={() => (variation ? setVariation(null) : setPly(0))}>⏮</button>
-            <button onClick={() => step(-1)}>◀</button>
-            <button onClick={() => step(1)}>▶</button>
-            <button onClick={() => (variation ? setVariation({ ...variation, index: variation.moves.length }) : setPly(total))}>⏭</button>
-            {variation && <button className="primary" onClick={() => setVariation(null)}>Ana oyuna dön (Esc)</button>}
+            <Link to="/games" className="btn ghost sm"><Icon name="back" size={15} /> Oyunlar</Link>
+            <span className={`badge ${game.outcome}`}>{OUTCOME_LABEL[game.outcome]}</span>
+            {summary && <span className="badge" title="Senin isabetin">İsabet %{summary.accuracy}</span>}
+            <span className="spacer" />
+            {game.url && <a className="btn ghost sm" href={game.url} target="_blank" rel="noreferrer"><Icon name="external" size={15} /> Chess.com</a>}
           </div>
-          {variation && (
-            <div className="panel small">
-              <b>Deneme modu:</b> {formatLine(varFens[0]!, pvToSan(varFens[0]!, variation.moves.slice(0, variation.index)))}
-              <div className="muted">Tahtada istediğin hamleyi oyna; motor rakibin en iyi cevabını ve sonucunu gösterir.</div>
+          <OpeningLine game={game} deviation={deviation} state={deviationState} onCheck={() => void checkBook()} onJump={goto} />
+        </div>
+
+        {variation ? (
+          <div className="callout row">
+            <Icon name="bolt" size={16} />
+            <span style={{ flex: 1 }}>
+              <b>Deneme modu</b> · {formatLine(varFens[0]!, pvToSan(varFens[0]!, variation.moves.slice(0, variation.index))) || 'tahtada bir hamle oyna'}
+            </span>
+            <button className="sm primary" onClick={() => setVariation(null)}>Ana oyuna dön</button>
+          </div>
+        ) : null}
+
+        <div className="card">
+          {analysis ? (
+            <div className="card-pad stack" style={{ gap: 10 }}>
+              <EvalGraph moves={analysis.moves} current={variation ? variation.basePly : ply} userColor={game.userColor} onSelect={goto} />
+              <div className="row" style={{ gap: 6 }}>
+                {summary && (
+                  <details className="summary-box" style={{ flex: '1 1 100%' }}>
+                    <summary>
+                      Oyun özeti · {summary.counts.blunders} büyük hata, {summary.counts.mistakes} hata, {summary.counts.inaccuracies} kusur
+                    </summary>
+                    <p>{summary.text}</p>
+                  </details>
+                )}
+              </div>
+              {errors.length > 0 && (
+                <div className="row" style={{ gap: 6 }}>
+                  <span className="eyebrow">Hataların</span>
+                  {errors.map((m) => (
+                    <button key={m.ply} className={`sm c-${m.classification}`} onClick={() => goto(m.ply)}>
+                      {moveNumberLabel(m.ply)}{m.san}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : running ? (
+            <div className="card-pad stack" style={{ gap: 8 }}>
+              <span className="small">Analiz ediliyor… hamle {running.done}/{running.total}</span>
+              <Progress value={running.done} total={running.total} />
+            </div>
+          ) : (
+            <div className="card-pad row">
+              <button className="primary" disabled={queued} onClick={() => services.jobs.enqueue([game.id])}>
+                <Icon name="bolt" size={16} /> {queued ? 'Kuyrukta…' : 'Oyunu analiz et'}
+              </button>
+              <span className="small muted">Tüm hamleler değerlendirilir, hataların işaretlenir ve antrenman kartları üretilir.</span>
+            </div>
+          )}
+          <div style={{ maxHeight: 116, overflow: 'auto', borderTop: '1px solid var(--border)' }}>
+            <MoveList moves={moveItems} current={variation ? -1 : ply} onSelect={goto} />
+          </div>
+        </div>
+
+        <div className="card card-pad grow" style={{ minHeight: 200 }}>
+          {insight ? (
+            <InsightPanel insight={insight} onTryLine={tryLine} onPreview={(fen, pv) => setPreview(fen && pv ? { fen, pv } : null)} />
+          ) : lastMove ? (
+            <div className="muted small">Hamle değerlendiriliyor…</div>
+          ) : (
+            <div className="stack muted small" style={{ gap: 6 }}>
+              <span>◀ ▶ (veya klavye okları) ile hamleler arasında gez; grafikte bir noktaya tıklayarak o ana atla.</span>
+              <span>Tahtada farklı bir hamle oynayarak "ya şunu oynasaydım?" sorusunu dene. Bir taşa tıklayınca etki alanını görürsün.</span>
             </div>
           )}
         </div>
 
-        <div className="stack">
-          <div className="panel stack" style={{ gap: 8 }}>
-            {analysis ? (
-              <div className="stack small" style={{ gap: 4 }}>
-                <div className="row">
-                  <span>İsabet — Beyaz: <b>{analysis.accuracy.w}</b> · Siyah: <b>{analysis.accuracy.b}</b></span>
-                  <span className="muted">(derinlik {analysis.depth})</span>
-                </div>
-                <div>{summarizeGame(analysis, game.userColor, settings.openingPlyLimit).text}</div>
-              </div>
-            ) : running ? (
-              <div className="small">Analiz ediliyor… {running.done}/{running.total}<Progress value={running.done} total={running.total} /></div>
-            ) : (
-              <div className="row">
-                <button className="primary" disabled={queued} onClick={() => services.jobs.enqueue([game.id])}>
-                  {queued ? 'Kuyrukta…' : 'Oyunu analiz et'}
-                </button>
-                <span className="muted small">Tüm hamleleri sınıflandırır ve hatalarından antrenman kartı üretir.</span>
-              </div>
-            )}
-            <MoveList moves={moveItems} current={variation ? -1 : ply} onSelect={(p) => { setVariation(null); setPly(p); }} />
-            <ErrorJumper analysisMoves={analysis?.moves} userColor={game.userColor} onJump={(p) => { setVariation(null); setPly(p); }} />
+        <div className="card">
+          <div className="card-header" style={{ padding: '8px 14px' }}>
+            <span className="eyebrow">Bu pozisyonda motor</span>
+            <span className="spacer" />
+            <span className="small muted">{current?.fen === currentFen && current ? `derinlik ${current.depth}` : ''}</span>
           </div>
-
-          <OpeningInfo deviation={deviation} error={deviationError} onCheck={() => void checkBook()} onJump={(p) => { setVariation(null); setPly(p); }} />
-
-          {insight ? (
-            <InsightPanel insight={insight} onTryLine={tryLine} />
-          ) : lastMove ? (
-            <div className="panel muted small">Hamle değerlendiriliyor…</div>
-          ) : (
-            <div className="panel muted small">Bir hamle seç veya ▶ ile ilerle. Tahtada farklı bir hamle oynayarak "ya şunu oynasaydım?" sorusunu deneyebilirsin.</div>
-          )}
-
-          <div className="panel stack">
-            <h3>Bu pozisyonda motor</h3>
-            <EngineLines analysis={current} onPick={(pv) => currentFen && tryLine(currentFen, pv)} />
+          <div style={{ padding: 6 }}>
+            <EngineLines
+              analysis={current?.fen === currentFen ? current : undefined}
+              onPick={(pv) => currentFen && tryLine(currentFen, pv)}
+              onHover={(pv) => setPreview(pv && currentFen ? { fen: currentFen, pv } : null)}
+            />
           </div>
         </div>
       </div>
@@ -254,47 +330,41 @@ export function ReviewPage() {
   );
 }
 
-function ErrorJumper({ analysisMoves, userColor, onJump }: { analysisMoves?: { ply: number; color: string; classification: string; san: string }[]; userColor: string; onJump: (ply: number) => void }) {
-  if (!analysisMoves) return null;
-  const errors = analysisMoves.filter((m) => m.color === userColor && (m.classification === 'mistake' || m.classification === 'blunder'));
-  if (!errors.length) return <div className="small ok">Bu oyunda büyük hatan yok. 👏</div>;
+function PlayerStrip({ game, color }: { game: GameRecord; color: Color }) {
+  const name = color === 'w' ? game.white : game.black;
+  const elo = color === 'w' ? game.whiteElo : game.blackElo;
+  const me = color === game.userColor;
   return (
-    <div className="row small" style={{ gap: 6 }}>
-      <span className="muted">Hataların:</span>
-      {errors.map((m) => (
-        <button key={m.ply} className={`c-${m.classification}`} onClick={() => onJump(m.ply)}>
-          {Math.ceil(m.ply / 2)}{m.ply % 2 ? '.' : '...'}{m.san}
-        </button>
-      ))}
+    <div className="player-strip">
+      <span className="piece-dot" style={{ background: color === 'w' ? '#eef0f3' : '#1c2029' }} />
+      <b>{name}</b>
+      <span>{elo ?? ''}</span>
+      {me && <span className="badge">sen</span>}
     </div>
   );
 }
 
-function OpeningInfo({ deviation, error, onCheck, onJump }: { deviation: BookDeviation | null | undefined; error: string; onCheck: () => void; onJump: (ply: number) => void }) {
+function OpeningLine({ game, deviation, state, onCheck, onJump }: { game: GameRecord; deviation: BookDeviation | null | undefined; state: string; onCheck: () => void; onJump: (ply: number) => void }) {
   return (
-    <div className="panel small stack" style={{ gap: 6 }}>
-      <h3 style={{ margin: 0 }}>Açılış</h3>
+    <div className="row small" style={{ gap: 8 }}>
+      <Icon name="book" size={15} />
+      <span className="muted">{deviation?.openingName ?? game.openingName ?? game.eco ?? 'Açılış'}</span>
       {deviation === undefined ? (
-        <div className="row">
-          <button onClick={onCheck}>Kitapla karşılaştır</button>
-          <span className="muted">Ustalar veritabanında ilk nerede teoriden çıkıldığını bulur (Lichess).</span>
-        </div>
+        <button className="sm ghost" onClick={onCheck} disabled={state === 'loading'}>
+          {state === 'loading' ? 'Kitap kontrol ediliyor…' : 'Kitaptan nerede çıkıldı?'}
+        </button>
       ) : deviation === null ? (
-        <div className="muted">Açılış boyunca kitap hamleleri oynandı (veya pozisyon kitabın dışına doğal yoldan çıktı).</div>
+        <span className="badge">Kitap hamleleri oynandı</span>
       ) : (
-        <div>
-          {deviation.openingName && <div className="muted">{deviation.openingName}</div>}
-          <span>
-            Kitaptan çıkış:{' '}
-            <a href="#" onClick={(e) => { e.preventDefault(); onJump(deviation.ply); }}>
-              {Math.ceil(deviation.ply / 2)}{deviation.ply % 2 ? '.' : '...'}{deviation.san}
-            </a>{' '}
-            ({deviation.by === 'w' ? 'Beyaz' : 'Siyah'}). Kitapta: {deviation.bookMoves.map((b) => `${b.san} (${b.games})`).join(', ')}
-          </span>
-        </div>
+        <span>
+          · Kitaptan çıkış{' '}
+          <a href="#" onClick={(e) => { e.preventDefault(); onJump(deviation.ply); }}>
+            {moveNumberLabel(deviation.ply)}{deviation.san}
+          </a>{' '}
+          <span className="muted">({deviation.by === game.userColor ? 'sen' : 'rakip'}; kitapta {deviation.bookMoves.slice(0, 3).map((b) => b.san).join(', ')})</span>
+        </span>
       )}
-      {error && <div className="error">Kitap verisi alınamadı: {error}. Ayarlar'dan Lichess tokeni ekleyebilirsin.</div>}
+      {state !== 'idle' && state !== 'loading' && <span className="error">Lichess'e ulaşılamadı ({state})</span>}
     </div>
   );
 }
-

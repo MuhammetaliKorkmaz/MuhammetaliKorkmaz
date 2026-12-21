@@ -57,7 +57,7 @@ export async function analyzeAndStore(
     ...opts,
   });
   await repos.analyses.put(analysis);
-  await repos.games.update(game.id, { analyzedDepth: settings.analysisDepth });
+  await repos.games.update(game.id, { analyzedDepth: settings.analysisDepth, accuracy: analysis.accuracy[game.userColor] });
   const cards = cardsFromGame(game, analysis, { ...DEFAULT_CARD_OPTIONS, openingPlyLimit: settings.openingPlyLimit });
   const newCards = await repos.cards.addNew(cards);
   return { analysis, newCards };

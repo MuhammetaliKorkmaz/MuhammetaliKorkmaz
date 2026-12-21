@@ -63,6 +63,8 @@ export interface GameRecord {
   openingName?: string;
   plyCount: number;
   analyzedDepth?: number;
+  /** Analizden sonra: profil sahibinin bu oyundaki isabeti (0-100) */
+  accuracy?: number;
 }
 
 export type MoveClass =

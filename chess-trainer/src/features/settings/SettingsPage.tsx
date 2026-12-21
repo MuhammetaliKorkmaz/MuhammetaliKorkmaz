@@ -1,7 +1,22 @@
 import { useRef, useState } from 'react';
+import { Avatar } from '@/ui/components/Explanation';
 import { useApp } from '@/app/AppContext';
 import type { Profile } from '@/domain/types';
 import { exportBackup, importBackup, type BackupFile } from '@/storage/backup';
+
+function Welcome() {
+  const { profiles, loaded } = useApp();
+  if (!loaded || profiles.length > 0) return null;
+  return (
+    <div className="card card-pad stack" style={{ gap: 8, background: 'linear-gradient(135deg, rgba(61,125,245,.18), rgba(124,92,255,.12))' }}>
+      <h1>Hoş geldin! ♞</h1>
+      <span className="muted">
+        Başlamak için aşağıdan kendin (ve kardeşin) için bir oyuncu ekle, Chess.com kullanıcı adını yaz.
+        Sonra <b>Oyunlarım</b> sayfasından oyunlarını getirip analiz edebilirsin.
+      </span>
+    </div>
+  );
+}
 
 function ProfilesSection() {
   const { services, profiles, profile, setActiveProfile } = useApp();
@@ -24,7 +39,7 @@ function ProfilesSection() {
   };
 
   return (
-    <section className="panel stack">
+    <section className="card card-pad stack">
       <h2>Oyuncular</h2>
       <p className="muted small">Her oyuncunun (sen ve kardeşin) oyunları, analizleri ve antrenman kartları ayrı tutulur.</p>
       {profiles.length > 0 && (
@@ -35,7 +50,7 @@ function ProfilesSection() {
           <tbody>
             {profiles.map((p) => (
               <tr key={p.id}>
-                <td>{p.name} {p.id === profile?.id && <span className="badge">etkin</span>}</td>
+                <td><span className="row" style={{ gap: 8 }}><Avatar name={p.name} /> <b>{p.name}</b> {p.id === profile?.id && <span className="badge">etkin</span>}</span></td>
                 <td>
                   <input
                     defaultValue={p.chessComUsername}
@@ -46,7 +61,7 @@ function ProfilesSection() {
                 <td className="muted small">{p.lastSyncAt ? new Date(p.lastSyncAt).toLocaleString('tr-TR') : '—'}</td>
                 <td>
                   <button
-                    className="ghost"
+                    className="ghost sm danger"
                     onClick={() => {
                       if (confirm(`${p.name} ve tüm verileri silinsin mi?`)) void services.repos.profiles.remove(p.id);
                     }}
@@ -71,20 +86,20 @@ function ProfilesSection() {
 function AnalysisSection() {
   const { settings, updateSettings } = useApp();
   return (
-    <section className="panel stack">
+    <section className="card card-pad stack">
       <h2>Analiz</h2>
       <div className="row">
-        <label>
+        <label className="field">
           Motor derinliği ({settings.analysisDepth})
           <input type="range" min={8} max={22} value={settings.analysisDepth} onChange={(e) => void updateSettings({ analysisDepth: Number(e.target.value) })} />
         </label>
-        <label>
+        <label className="field">
           Gösterilecek varyant (MultiPV)
           <select value={settings.multiPv} onChange={(e) => void updateSettings({ multiPv: Number(e.target.value) })}>
             {[1, 2, 3, 4, 5].map((n) => <option key={n}>{n}</option>)}
           </select>
         </label>
-        <label>
+        <label className="field">
           Açılış sayılan yarım hamle
           <input type="number" min={8} max={40} value={settings.openingPlyLimit} onChange={(e) => void updateSettings({ openingPlyLimit: Number(e.target.value) })} />
         </label>
@@ -97,9 +112,9 @@ function AnalysisSection() {
 function LichessSection() {
   const { settings, updateSettings } = useApp();
   return (
-    <section className="panel stack">
+    <section className="card card-pad stack">
       <h2>Lichess (açılış kitabı)</h2>
-      <label>
+      <label className="field">
         Kişisel erişim tokeni (isteğe bağlı; açılış veritabanı yanıt vermezse gerekir)
         <input type="password" style={{ width: 360 }} value={settings.lichessToken ?? ''} onChange={(e) => void updateSettings({ lichessToken: e.target.value || undefined })} />
       </label>
@@ -132,7 +147,7 @@ function BackupSection() {
   };
 
   return (
-    <section className="panel stack">
+    <section className="card card-pad stack">
       <h2>Yedekleme</h2>
       <p className="muted small">Tüm veriler bu bilgisayarda (tarayıcının yerel veritabanında) tutulur. Başka bilgisayara taşımak veya yedeklemek için dosyaya aktar.</p>
       <div className="row">
@@ -147,8 +162,9 @@ function BackupSection() {
 
 export function SettingsPage() {
   return (
-    <div className="stack" style={{ maxWidth: 900 }}>
-      <h1>Ayarlar</h1>
+    <div className="page" style={{ maxWidth: 900 }}>
+      <Welcome />
+      <div className="page-header"><h1>Ayarlar</h1></div>
       <ProfilesSection />
       <AnalysisSection />
       <LichessSection />
