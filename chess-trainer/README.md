@@ -43,13 +43,19 @@ Senin ve kardeşinin bilgisayarında çalışır; tüm veriler o bilgisayarda ka
 ## Çalıştırma
 
 - **Windows:** `chess-trainer` klasöründeki **`Baslat.bat`** dosyasına çift tıkla.
+  Masaüstüne simge koymak için bir kez **`Kisayol-Olustur.bat`** dosyasını çalıştır; sonra masaüstündeki
+  "Satranc Antrenoru" simgesiyle açabilirsin.
 - **macOS / Linux:** `./baslat.sh`
-- Ya da elle: `npm install` (ilk sefer) ve ardından `npm start`.
+- Ya da elle: `npm start`
 
-Tarayıcıda **http://localhost:5180** açılır. Pencere açık kaldığı sürece uygulama çalışır.
+Başlatıcı her açılışta kendiliğinden şunları yapar:
+1. GitHub'dan **son sürümü indirir** (internet yoksa mevcut sürümle devam eder; senin yaptığın değişiklikleri ezmez),
+2. Paket listesi değiştiyse paketleri kurar (ilk açılışta birkaç dakika sürer, sonra atlanır),
+3. Açık kalmış eski sürümü kapatır,
+4. Uygulamayı derler ve **kendi penceresinde açar** (Edge veya Chrome'un uygulama modu; adres çubuğu yoktur).
 
-**Masaüstü uygulaması gibi kullanmak için:** Chrome veya Edge'de adres çubuğundaki "Uygulamayı yükle" simgesine tıkla.
-Masaüstüne simge gelir ve uygulama kendi penceresinde açılır. (Yine de arkada `Baslat.bat` çalışıyor olmalı.)
+Siyah komut penceresi açık kaldığı sürece uygulama çalışır; onu kapatınca uygulama da kapanır.
+Otomatik güncelleme için bilgisayarda [Git](https://git-scm.com) kurulu olmalı ve proje `git clone` ile indirilmiş olmalı.
 
 > **Önemli:** Veriler tarayıcının yerel veritabanında, `localhost:5180` adresine bağlı olarak saklanır. Farklı bir
 > tarayıcı veya port kullanırsan oyunlar görünmez. Başka bilgisayara taşımak ve yedeklemek için

@@ -4,6 +4,7 @@ import { fileURLToPath, URL } from 'node:url';
 
 export default defineConfig({
   plugins: [react()],
+  build: { chunkSizeWarningLimit: 1500 },
   // ÖNEMLİ: Veriler tarayıcıda "adres+port"a bağlı saklanır. Port değişirse oyunlar görünmez olur;
   // bu yüzden geliştirme ve normal kullanım aynı sabit portu kullanır.
   server: { port: 5180, strictPort: true },

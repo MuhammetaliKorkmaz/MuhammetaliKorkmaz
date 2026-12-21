@@ -1,5 +1,6 @@
 @echo off
 chcp 65001 >nul
+title Satranc Antrenoru
 cd /d "%~dp0"
 where node >nul 2>nul
 if errorlevel 1 (
@@ -7,10 +8,6 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-if not exist node_modules (
-  echo Ilk kurulum yapiliyor, bu bir kac dakika surebilir...
-  call npm install
-)
-echo Satranc Antrenoru baslatiliyor: http://localhost:5180
-call npm start
-pause
+rem Guncelle, gerekiyorsa kur, eski surumu kapat, derle ve uygulama penceresini ac
+node scripts\launch.mjs
+if errorlevel 1 pause
