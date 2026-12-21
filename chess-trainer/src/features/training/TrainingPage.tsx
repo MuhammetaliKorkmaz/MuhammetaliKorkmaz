@@ -16,7 +16,7 @@ import { CARD_KIND_LABEL } from '@/i18n/tr';
 import { ChessBoard, type BoardArrow, type SquareMarks } from '@/ui/components/ChessBoard';
 import { Explanation, Progress } from '@/ui/components/Explanation';
 import { Icon } from '@/ui/components/Icon';
-import { BoardLegend, LayerToggleBar, useLayerToggles } from '@/ui/components/BoardLayers';
+import { BoardLegend, LayerToggleBar, SoundToggle, useLayerToggles } from '@/ui/components/BoardLayers';
 import { ARROW, lineSteps, moveFlash, threatLayer } from '@/ui/board/overlays';
 import { InsightPanel } from '@/features/review/InsightPanel';
 import { AnalysisCache, usePositionAnalysis } from '@/features/review/usePositionAnalysis';
@@ -206,6 +206,7 @@ function CardSession({ card, position, onDone, onQuit }: { card: TrainingCard; p
           />
         </div>
         <div className="board-toolbar">
+          <SoundToggle />
           <span className="spacer" />
           <LayerToggleBar toggles={toggles} onToggle={toggle} only={['threats', 'influence']} />
         </div>

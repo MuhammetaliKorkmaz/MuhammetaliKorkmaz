@@ -6,11 +6,12 @@
  *  - Sürükle-bırak VE tıkla-oyna; seçili taşın yasal kareleri ve etki alanı
  * Başka bir tahta kütüphanesine geçmek gerekirse sadece bu dosya değişir.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Chessboard } from 'react-chessboard';
 import { Chess } from 'chess.js';
 import type { Color, MoveClass } from '@/domain/types';
 import { ClassBadge } from './ClassBadge';
+import { playSound, soundForMove } from '@/ui/sound';
 import { legalTargets, pieceInfluence } from '@/domain/chess/influence';
 
 export type OverlayKind = 'last' | 'selected' | 'threat' | 'defend' | 'control' | 'opened' | 'opp' | 'exposed' | 'target' | 'legal' | 'capture' | 'step';
@@ -66,6 +67,29 @@ export function ChessBoard({ fen, orientation = 'w', arrows = [], lastMove, mark
   const [selected, setSelected] = useState<string | null>(null);
   useEffect(() => setSelected(null), [fen]);
 
+  // Ses: pozisyon değişince (oyunda gezinirken de) son hamlenin türüne göre ses çal.
+  // Kullanıcının kendi hamlesinde ses tryMove içinde zaten çalındığı için tekrar çalınmaz.
+  const prevFen = useRef(fen);
+  const selfMoveFen = useRef<string | null>(null);
+  useEffect(() => {
+    const before = prevFen.current;
+    prevFen.current = fen;
+    if (before === fen) return;
+    if (selfMoveFen.current === fen) {
+      selfMoveFen.current = null;
+      return;
+    }
+    if (!lastMove) return;
+    try {
+      const m = new Chess(before).move({ from: lastMove.from, to: lastMove.to, promotion: 'q' });
+      playSound(soundForMove(m));
+    } catch {
+      // Ardışık olmayan bir pozisyona atlandı (ör. grafikte tıklama): genel hamle sesi
+      playSound(new Chess(fen).inCheck() ? 'check' : 'move');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fen]);
+
   const turn = (fen.split(' ')[1] ?? 'w') as Color;
   const canMoveColor = (c: Color) => !!onMove && c === turn && (!movableColor || c === movableColor);
 
@@ -76,6 +100,8 @@ export function ChessBoard({ fen, orientation = 'w', arrows = [], lastMove, mark
     const promotion = piece?.type === 'p' && (to[1] === '8' || to[1] === '1') ? 'q' : undefined;
     try {
       const m = chess.move({ from, to, promotion });
+      playSound(soundForMove(m));
+      selfMoveFen.current = chess.fen();
       onMove(`${m.from}${m.to}${m.promotion ?? ''}`);
       setSelected(null);
       return true;
@@ -92,14 +118,15 @@ export function ChessBoard({ fen, orientation = 'w', arrows = [], lastMove, mark
     const chess = new Chess(fen);
     const piece = chess.get(selected as never);
     if (!piece) return out;
-    if (inspect) {
+    if (canMoveColor(piece.color as Color)) {
+      // chess.com gibi: gidilebilecek kareler nokta, alınabilecek taşlar halka
+      for (const to of legalTargets(fen, selected)) addMark(out, to, { kind: chess.get(to as never) ? 'capture' : 'legal' });
+    } else if (inspect) {
+      // Oynanamayan taş (ör. rakibinki): etki alanını renklerle göster
       const inf = pieceInfluence(fen, selected);
       inf.threats.forEach((s) => addMark(out, s, { kind: 'threat' }));
       inf.defends.forEach((s) => addMark(out, s, { kind: 'defend' }));
       inf.controls.forEach((s) => addMark(out, s, { kind: 'control' }));
-    }
-    if (canMoveColor(piece.color as Color)) {
-      for (const to of legalTargets(fen, selected)) addMark(out, to, { kind: chess.get(to as never) ? 'capture' : 'legal' });
     }
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -109,8 +136,10 @@ export function ChessBoard({ fen, orientation = 'w', arrows = [], lastMove, mark
     const chess = new Chess(fen);
     const piece = chess.get(square as never);
     if (selected && selected !== square && tryMove(selected, square)) return;
-    if (piece && (inspect || canMoveColor(piece.color as Color))) setSelected(square === selected ? null : square);
-    else setSelected(null);
+    if (piece && (inspect || canMoveColor(piece.color as Color))) {
+      if (square !== selected) playSound('select');
+      setSelected(square === selected ? null : square);
+    } else setSelected(null);
   };
 
   const staticMarks = useMemo(() => {

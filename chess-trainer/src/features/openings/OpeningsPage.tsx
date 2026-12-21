@@ -15,6 +15,7 @@ import type { BookPosition } from '@/domain/ports';
 import type { Color, GameAnalysis, GameRecord, MoveAnalysis } from '@/domain/types';
 import { ChessBoard, type BoardArrow } from '@/ui/components/ChessBoard';
 import { Icon } from '@/ui/components/Icon';
+import { SoundToggle } from '@/ui/components/BoardLayers';
 import { CLASS_LABEL } from '@/i18n/tr';
 
 function useProfileData() {
@@ -107,6 +108,7 @@ export function OpeningsPage() {
           <button className="icon" title="Başa" onClick={() => setPath('')}><Icon name="first" /></button>
           <button className="icon" title="Geri" onClick={goUp}><Icon name="prev" /></button>
           <button className="icon" title="En sık oynanan devam" onClick={() => node.children[0] && setPath(node.children[0].path)}><Icon name="next" /></button>
+          <SoundToggle />
           <span className="spacer" />
           <div className="legend">
             <span><i style={{ background: 'rgb(98,140,204)' }} />oyunlarındaki hamleler (kalın = sık)</span>

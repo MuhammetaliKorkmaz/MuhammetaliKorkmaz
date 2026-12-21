@@ -24,6 +24,8 @@ const PATHS: Record<string, string> = {
   lightbulb: 'M9 18h6M10 21h4M12 3a6 6 0 00-3.5 10.9V16h7v-2.1A6 6 0 0012 3z',
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
   download: 'M12 4v12M7 11l5 5 5-5M4 20h16',
+  volume: 'M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9a4 4 0 010 6M18 6.5a7.5 7.5 0 010 11',
+  mute: 'M4 9.5h3.5L12 5.5v13l-4.5-4H4zM16 9.5l5 5M21 9.5l-5 5',
 };
 
 export type IconName = keyof typeof PATHS;

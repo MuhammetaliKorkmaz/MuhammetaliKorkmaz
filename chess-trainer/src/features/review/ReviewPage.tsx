@@ -24,7 +24,7 @@ import { MoveList } from '@/ui/components/MoveList';
 import { EngineLines } from '@/ui/components/EngineLines';
 import { Progress } from '@/ui/components/Explanation';
 import { Icon } from '@/ui/components/Icon';
-import { BoardLegend, LayerToggleBar, useLayerToggles } from '@/ui/components/BoardLayers';
+import { BoardLegend, LayerToggleBar, SoundToggle, useLayerToggles } from '@/ui/components/BoardLayers';
 import { lineSteps, moveFlash, threatLayer } from '@/ui/board/overlays';
 import { CLASS_LABEL, OUTCOME_LABEL } from '@/i18n/tr';
 import { AnalysisCache, usePositionAnalysis } from './usePositionAnalysis';
@@ -230,6 +230,7 @@ export function ReviewPage() {
           <button className="icon" title="İleri (→)" onClick={() => step(1)}><Icon name="next" /></button>
           <button className="icon" title="Sona (↓)" onClick={() => (variation ? setVariation({ ...variation, index: variation.moves.length }) : goto(total))}><Icon name="last" /></button>
           <button className="icon ghost" title="Tahtayı çevir (F)" onClick={() => setFlipped((f) => !f)}><Icon name="flip" /></button>
+          <SoundToggle />
           <span className="spacer" />
           <LayerToggleBar toggles={toggles} onToggle={toggle} />
         </div>

@@ -3,6 +3,8 @@
  * Seçimler tarayıcıda hatırlanır.
  */
 import { useEffect, useState } from 'react';
+import { isSoundOn, onSoundChange, playSound, setSoundOn } from '@/ui/sound';
+import { Icon } from './Icon';
 
 export interface LayerToggles {
   threats: boolean;
@@ -59,5 +61,23 @@ export function BoardLegend({ toggles, only = ALL, showLineHint = false }: { tog
         </span>
       )}
     </div>
+  );
+}
+
+/** Tahta seslerini aç/kapa (tercih tüm ekranlarda ortak). */
+export function SoundToggle() {
+  const [on, setOn] = useState(isSoundOn);
+  useEffect(() => onSoundChange(setOn), []);
+  return (
+    <button
+      className="icon ghost"
+      title={on ? 'Sesleri kapat' : 'Sesleri aç'}
+      onClick={() => {
+        setSoundOn(!on);
+        if (!on) playSound('move');
+      }}
+    >
+      <Icon name={on ? 'volume' : 'mute'} />
+    </button>
   );
 }

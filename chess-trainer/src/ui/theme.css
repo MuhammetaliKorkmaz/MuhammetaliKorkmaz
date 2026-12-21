@@ -249,7 +249,7 @@ tr.clickable:hover { background: var(--surface-2); }
 /* Taş her zaman renk katmanlarının üstünde kalır */
 .sq > .pc { position: relative; z-index: 2; width: 100%; height: 100%; }
 .ov.last { background: var(--last-move); }
-.ov.selected { background: rgba(110, 168, 254, .45); }
+.ov.selected { background: rgba(245, 246, 130, .55); }
 .ov.threat { box-shadow: inset 0 0 0 3px rgb(var(--ov-threat)); background: rgba(var(--ov-threat), .45); }
 .ov.defend { box-shadow: inset 0 0 0 3px rgb(var(--ov-defend)); background: rgba(var(--ov-defend), .42); }
 .ov.control { background: rgba(var(--ov-control), .42); }
@@ -257,8 +257,9 @@ tr.clickable:hover { background: var(--surface-2); }
 .ov.opp { background: rgba(var(--ov-opp), .5); }
 .ov.exposed { box-shadow: inset 0 0 0 4px rgb(var(--ov-threat)); background: rgba(var(--ov-threat), .3); animation: pulse 1.4s ease-in-out infinite; }
 .ov.target { box-shadow: inset 0 0 0 4px rgb(var(--ov-defend)); }
-.ov.legal::after { content: ''; position: absolute; left: 50%; top: 50%; width: 28%; height: 28%; transform: translate(-50%, -50%); border-radius: 50%; background: rgba(20, 30, 45, .32); }
-.ov.legal.capture::after { width: 86%; height: 86%; background: transparent; border: 5px solid rgba(20, 30, 45, .32); box-sizing: border-box; }
+.ov.legal { z-index: 3; }
+.ov.legal::after { content: ''; position: absolute; left: 50%; top: 50%; width: 32%; height: 32%; transform: translate(-50%, -50%); border-radius: 50%; background: rgba(0, 0, 0, .14); }
+.ov.legal.capture::after { width: 92%; height: 92%; background: transparent; border: calc(var(--sq-size, 64px) * 0.09) solid rgba(0, 0, 0, .14); box-sizing: border-box; }
 .ov .lbl { position: absolute; top: 3px; right: 4px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; font: 700 11px/17px var(--font); text-align: center; color: #fff; background: rgba(15, 20, 30, .78); }
 /* Hamle sonrası anlık parlama */
 .ov.flash { animation: flash 2.4s ease-out forwards; }
