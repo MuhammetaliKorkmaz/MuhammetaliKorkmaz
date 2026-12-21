@@ -23,7 +23,7 @@ import { EngineLines } from '@/ui/components/EngineLines';
 import { Progress } from '@/ui/components/Explanation';
 import { Icon } from '@/ui/components/Icon';
 import { BoardLegend, LayerToggleBar, useLayerToggles } from '@/ui/components/BoardLayers';
-import { candidateArrows, lineSteps, moveFlash, threatLayer } from '@/ui/board/overlays';
+import { lineSteps, moveFlash, threatLayer } from '@/ui/board/overlays';
 import { OUTCOME_LABEL } from '@/i18n/tr';
 import { AnalysisCache, usePositionAnalysis } from './usePositionAnalysis';
 import { InsightPanel } from './InsightPanel';
@@ -191,9 +191,8 @@ export function ReviewPage() {
     const marks: SquareMarks = {};
     if (!currentFen || !game) return { arrows, marks };
     if (toggles.threats) arrows.push(...threatLayer(currentFen, game.userColor));
-    if (toggles.candidates && current?.fen === currentFen) arrows.push(...candidateArrows(current.lines));
     return { arrows, marks };
-  }, [preview, currentFen, current, toggles, game]);
+  }, [preview, currentFen, toggles, game]);
   const flash = useMemo(
     () => (toggles.influence && lastMove && !preview ? { key: lastMove.fenBefore + lastMove.uci, marks: moveFlash(lastMove.fenBefore, lastMove.uci) } : undefined),
     [toggles.influence, lastMove, preview],
@@ -229,7 +228,7 @@ export function ReviewPage() {
           <span className="spacer" />
           <LayerToggleBar toggles={toggles} onToggle={toggle} />
         </div>
-        <BoardLegend toggles={toggles} />
+        <BoardLegend toggles={toggles} showLineHint />
       </div>
 
       {/* ---------------- Panel ---------------- */}

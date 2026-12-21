@@ -45,6 +45,16 @@ interface Props {
   inspect?: boolean;
 }
 
+/**
+ * Aynı iki kare arasındaki okları teke indirir (ilk gelen kalır).
+ * react-chessboard okları "başlangıç-bitiş" karesine göre anahtarlar; aynı anahtar iki kez gelirse
+ * React eski okları silemez ve tahtada artık oklar birikir.
+ */
+export function uniqueArrows(arrows: BoardArrow[]): BoardArrow[] {
+  const seen = new Set<string>();
+  return arrows.filter((a) => a.from !== a.to && !seen.has(a.from + a.to) && !!seen.add(a.from + a.to));
+}
+
 export function addMark(marks: SquareMarks, square: string, mark: SquareMark) {
   (marks[square] ??= []).push(mark);
 }
@@ -119,7 +129,7 @@ export function ChessBoard({ fen, orientation = 'w', arrows = [], lastMove, mark
           boardOrientation: orientation === 'w' ? 'white' : 'black',
           allowDragging: !!onMove,
           animationDurationInMs: 180,
-          arrows: arrows.map((a) => ({ startSquare: a.from, endSquare: a.to, color: a.color })),
+          arrows: uniqueArrows(arrows).map((a) => ({ startSquare: a.from, endSquare: a.to, color: a.color })),
           darkSquareStyle: { backgroundColor: 'var(--sq-dark)' },
           lightSquareStyle: { backgroundColor: 'var(--sq-light)' },
           squareRenderer: ({ square, children }) => (

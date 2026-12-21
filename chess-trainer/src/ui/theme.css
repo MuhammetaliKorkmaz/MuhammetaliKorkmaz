@@ -223,7 +223,8 @@ tr.clickable:hover { background: var(--surface-2); }
 .line { display: flex; gap: 10px; align-items: baseline; font-family: var(--mono); font-size: 12.5px; padding: 7px 10px; border-radius: var(--radius-sm); cursor: pointer; border: 1px solid transparent; color: var(--text-2); }
 .line:hover { background: var(--surface-2); border-color: var(--border-strong); color: var(--text); }
 .line .score { min-width: 50px; font-weight: 700; color: var(--text); }
-.line .swatch { width: 8px; height: 8px; border-radius: 2px; flex: none; transform: translateY(-1px); }
+.line .rank { width: 18px; height: 18px; border-radius: 5px; flex: none; display: inline-grid; place-items: center; font: 600 11px var(--font); background: var(--surface-3); color: var(--text-2); transform: translateY(-1px); }
+.line:hover .rank { background: var(--accent-strong); color: #fff; }
 .line .moves { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Açıklama */

@@ -2,13 +2,11 @@
  * Tahta katmanlarını (oklar, kare işaretleri, parlama) domain verisinden üretir.
  * Saf fonksiyonlar — ekranlar arasında ortak kullanılır.
  */
-import type { Color, EngineLine } from '@/domain/types';
+import type { Color } from '@/domain/types';
 import { moveInfluence, threatArrows } from '@/domain/chess/influence';
 import { parseUci } from '@/domain/chess/notation';
 import { addMark, type BoardArrow, type SquareMarks } from '@/ui/components/ChessBoard';
 
-/** Motor adaylarının renkleri: 1. en iyi (yeşil), 2. mavi, 3. mor ... */
-export const LINE_COLORS = ['rgba(38, 194, 129, 0.92)', 'rgba(92, 156, 255, 0.8)', 'rgba(178, 132, 255, 0.72)', 'rgba(255, 196, 0, 0.7)', 'rgba(255, 120, 170, 0.7)'];
 export const ARROW = {
   threat: 'rgba(239, 77, 77, 0.9)',
   chance: 'rgba(242, 200, 75, 0.9)',
@@ -17,16 +15,6 @@ export const ARROW = {
   played: 'rgba(239, 77, 77, 0.85)',
   best: 'rgba(38, 194, 129, 0.92)',
 };
-
-/** Motorun aday hamleleri: her varyantın ilk hamlesi, kendi renginde. */
-export function candidateArrows(lines: EngineLine[] | undefined, max = 3): BoardArrow[] {
-  return (lines ?? []).slice(0, max).flatMap((l, i) => {
-    const uci = l.pv[0];
-    if (!uci) return [];
-    const { from, to } = parseUci(uci);
-    return [{ from, to, color: LINE_COLORS[i] ?? LINE_COLORS[0]! }];
-  });
-}
 
 /** Bir varyantı adım adım gösterir: oklar + hedef karelerde 1, 2, 3... numaraları. */
 export function lineSteps(pv: string[], steps = 4): { arrows: BoardArrow[]; marks: SquareMarks } {

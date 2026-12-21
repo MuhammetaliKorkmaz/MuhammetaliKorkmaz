@@ -26,7 +26,8 @@ Senin ve kardeşinin bilgisayarında çalışır; tüm veriler o bilgisayarda ka
   - **Kitapla karşılaştırma** (Lichess ustalar veritabanı): kitaptan ilk nerede çıkıldığı, kitapta ne oynandığı.
   - **Tekrar eden açılış hataları:** aynı pozisyonda kaç kez hata yaptığın.
 - **Görsel tahta.**
-  - Motorun en iyi 3 adayı renkli oklarla; bir varyantın üzerine gelince ilk 4 hamlesi numaralı oklarla önizlenir.
+  - Motorun adayları yandaki listede durur; tahtayı kirletmez. Bir varyantın üzerine gelince sadece o varyantın
+    ilk 4 hamlesi numaralı oklarla önizlenir, tıklayınca tahtada denenir.
   - Tehdit okları: kırmızı = senin taşın tehlikede, sarı = rakibin alınabilir taşı.
   - Taş etkileşimi: her hamleden sonra yeni taşın tehdit ettiği (kırmızı), koruduğu (yeşil), kontrol ettiği (mavi)
     kareler ve açılan hatlar (ör. piyon çekilince filin çaprazı, camgöbeği; rakibe açılan hatlar turuncu) anlık parlar.
