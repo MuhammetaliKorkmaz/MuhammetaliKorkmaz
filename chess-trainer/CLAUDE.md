@@ -16,5 +16,5 @@ Kişisel satranç çalışma uygulaması (React + TypeScript + Vite). Arayüz ve
 - Yeni açıklama özelliği önce `MoveInsight`'a veri olarak eklenir, sonra `templateExplainer.ts` + `phrases.tr.ts`.
 - Dexie şeması değişirse `storage/db.ts` içinde `version()` artır.
 - Port 5180 sabit kalmalı (IndexedDB verisi origin'e bağlı).
-- Başlatıcı: `Baslat.bat`/`baslat.sh` → `scripts/launch.mjs` (git pull --ff-only --autostash, gerekirse npm ci, eski sunucuyu kapat, derle, uygulama penceresinde aç).
+- Başlatıcı: `Baslat.bat`/`baslat.sh` → `scripts/launch.mjs` (fetch, yönetilen dosyaları geri al, kullanıcı değişikliklerini stash, ff-merge/reset, stash pop; gerekirse npm ci, eski sunucuyu kapat, derle, uygulama penceresinde aç).
 - Domain mantığına eklenen her şey için `*.test.ts` yaz.

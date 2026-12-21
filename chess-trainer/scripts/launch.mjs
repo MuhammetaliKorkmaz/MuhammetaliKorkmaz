@@ -30,30 +30,52 @@ function has(cmd) {
 }
 
 // 1. Güncelleme
+// Başlatıcının ve npm'in kendiliğinden değiştirebildiği, kullanıcının elle düzenlemediği dosyalar.
+const MANAGED_FILES = ['package-lock.json', 'baslat.sh', 'Baslat.bat', 'Kisayol-Olustur.bat'];
+
 function update() {
   step('Güncellemeler kontrol ediliyor…');
   if (process.env.SATRANC_NO_UPDATE) return info('Atlandı (SATRANC_NO_UPDATE).');
   if (!has('git')) return info('git kurulu değil; güncelleme atlandı. (https://git-scm.com adresinden kurabilirsin.)');
   if (!run('git', ['rev-parse', '--is-inside-work-tree']).ok) return info('Bu klasör bir git deposu değil; güncelleme atlandı.');
+
+  // Windows "çalıştırılabilir" dosya iznini tutamaz; git bunu değişiklik sanıp güncellemeyi engellemesin.
+  if (isWin) run('git', ['config', 'core.fileMode', 'false']);
+  for (const f of MANAGED_FILES) run('git', ['checkout', '--', f]);
+
+  if (!run('git', ['fetch', '--quiet'], { timeout: 60_000 }).ok) {
+    return info('İnternete ulaşılamadı; mevcut sürümle devam ediliyor.');
+  }
   const before = run('git', ['rev-parse', 'HEAD']).out;
-  // npm'in kendiliğinden değiştirdiği dosyalar güncellemeyi engellemesin (kullanıcı bunları elle düzenlemez).
-  for (const f of ['package-lock.json']) {
-    if (!run('git', ['diff', '--quiet', '--', f]).ok) {
-      run('git', ['checkout', '--', f]);
-      info(`${f} dosyasındaki otomatik değişiklik geri alındı.`);
-    }
+  const upstream = run('git', ['rev-parse', '@{u}']);
+  if (!upstream.ok) return info('Bu dal GitHub\'daki bir dala bağlı değil; güncelleme atlandı.');
+  if (before === upstream.out) return info('Zaten en güncel sürüm.');
+  if (!run('git', ['merge-base', '--is-ancestor', 'HEAD', '@{u}']).ok) {
+    return info('Bu bilgisayarda GitHub\'da olmayan kayıtlar var; otomatik güncelleme yapılmadı.');
   }
-  const pull = run('git', ['pull', '--ff-only', '--autostash'], { timeout: 60_000 });
-  if (!pull.ok) {
-    info('Güncelleme indirilemedi (internet yok veya yerel değişiklik çakışması). Mevcut sürümle devam ediliyor.');
-    info(pull.out.split('\n').slice(-2).join(' | '));
-    return;
-  }
+
+  // Kullanıcının kendi değişiklikleri varsa önce güvenle kenara al (git stash).
+  const dirty = run('git', ['status', '--porcelain', '--untracked-files=no']).out.length > 0;
+  let stashed = false;
+  if (dirty) stashed = run('git', ['stash', 'push', '-m', 'satranc-antrenoru: guncelleme oncesi otomatik yedek']).ok;
+
+  // Hızlı ileri sarma; hâlâ "hayalet" değişiklik engelliyorsa (izlenen dosyalar zaten yedekte) sürümü eşitle.
+  if (!run('git', ['merge', '--ff-only', '@{u}']).ok) run('git', ['reset', '--hard', '@{u}']);
+
   const after = run('git', ['rev-parse', 'HEAD']).out;
-  if (before === after) info('Zaten en güncel sürüm.');
-  else {
+  if (after === before) {
+    info('Güncelleme uygulanamadı; mevcut sürümle devam ediliyor.');
+  } else {
     info('Yeni sürüm indirildi:');
     run('git', ['log', '--oneline', `${before}..${after}`]).out.split('\n').forEach((l) => info(`  • ${l.replace(/^\w+ /, '')}`));
+  }
+
+  if (stashed) {
+    if (run('git', ['stash', 'pop']).ok) info('Senin yaptığın değişiklikler korundu.');
+    else {
+      run('git', ['reset', '--hard', 'HEAD']);
+      info('Senin bazı değişikliklerin yeni sürümle çakıştı; kaybolmadılar, yedekte duruyorlar ("git stash list").');
+    }
   }
 }
 
