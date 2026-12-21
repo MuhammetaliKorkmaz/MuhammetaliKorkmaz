@@ -1,9 +1,8 @@
 /**
- * Açıklama, kitap ve "insanlar ne oynuyor" verisini birleştiren uygulama servisleri.
+ * Kitap, "insanlar ne oynuyor" ve antrenman cevabı değerlendirme servisleri.
  */
-import type { AnalysisEngine, ExplainContext, Explainer, HumanMovePredictor, OpeningBook } from '@/domain/ports';
-import type { MoveInsight, HumanMoveStat } from '@/domain/explain/insight';
-import { explainWithTemplate } from '@/domain/explain/templateExplainer';
+import type { AnalysisEngine, HumanMovePredictor, OpeningBook } from '@/domain/ports';
+import type { HumanMoveStat } from '@/domain/explain/insight';
 import { findBookDeviation, type BookDeviation } from '@/domain/openings/deviation';
 import { parsePgn } from '@/domain/chess/notation';
 import { checkAnswer, type AnswerResult } from '@/domain/training/cards';
@@ -11,21 +10,6 @@ import { winPercentFor } from '@/domain/analysis/eval';
 import { applyUci } from '@/domain/chess/notation';
 import type { GameRecord, TrainingCard } from '@/domain/types';
 import type { Repositories } from '@/storage/repositories';
-
-export interface ExplanationResult {
-  text: string;
-  source: string;
-  error?: string;
-}
-
-/** Seçili açıklayıcıyı dener; hata olursa şablon açıklamaya düşer. */
-export async function explainInsight(insight: MoveInsight, explainer: Explainer, context?: ExplainContext): Promise<ExplanationResult> {
-  try {
-    return { text: await explainer.explain(insight, context), source: explainer.id };
-  } catch (e) {
-    return { text: explainWithTemplate(insight), source: 'template', error: e instanceof Error ? e.message : String(e) };
-  }
-}
 
 export async function humanMoveStats(predictor: HumanMovePredictor, fen: string, rating: number): Promise<HumanMoveStat[]> {
   const pos = await predictor.predict(fen, rating);

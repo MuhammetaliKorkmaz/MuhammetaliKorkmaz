@@ -40,6 +40,15 @@ describe('depolama', () => {
     expect((await repos.cards.byProfile('p1')).find((c) => c.id === 'a')!.srs.repetitions).toBe(3);
   });
 
+  it('eski sürümden kalan Claude ayarları (API anahtarı dahil) silinir', async () => {
+    const db = new ChessTrainerDb(`t-${Math.random()}`);
+    await db.settings.put({ key: 'settings', value: { analysisDepth: 16, claudeApiKey: 'sk-ant-x', useClaude: true, claudeModel: 'm' } });
+    const s = await createRepositories(db).settings.get();
+    expect(s.analysisDepth).toBe(16);
+    expect('claudeApiKey' in s).toBe(false);
+    expect(Object.keys((await db.settings.get('settings'))!.value as object)).toEqual(['analysisDepth']);
+  });
+
   it('ayarlar varsayılanlarla birleşir; yedek alınıp başka veritabanına yüklenir', async () => {
     const db1 = new ChessTrainerDb(`t-${Math.random()}`);
     const repos = createRepositories(db1);

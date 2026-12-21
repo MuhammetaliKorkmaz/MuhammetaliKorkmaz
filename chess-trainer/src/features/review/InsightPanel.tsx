@@ -1,31 +1,26 @@
 /**
- * "Neden?" paneli: bir hamlenin değerlendirmesi, çürütmesi, daha iyi alternatif
- * ve (isteğe bağlı) Claude açıklaması.
+ * "Neden?" paneli: bir hamlenin değerlendirmesi, çürütmesi ve daha iyi alternatifi.
+ * Açıklama metni hazır cümle bankasından üretilir (src/i18n/phrases.tr.ts).
  */
 import { useEffect, useState } from 'react';
 import { useApp, useProfileRating } from '@/app/AppContext';
 import type { MoveInsight } from '@/domain/explain/insight';
 import { explainWithTemplate } from '@/domain/explain/templateExplainer';
-import { explainInsight, humanMoveStats } from '@/application/explainMove';
+import { humanMoveStats } from '@/application/explainMove';
 import { CLASS_LABEL, CONCEPT_LABEL, MOTIF_LABEL } from '@/i18n/tr';
 import { formatScore } from '@/domain/analysis/eval';
 import { Explanation } from '@/ui/components/Explanation';
 
 export function InsightPanel({ insight, onTryLine }: { insight: MoveInsight; onTryLine: (fen: string, pv: string[]) => void }) {
-  const { services, settings } = useApp();
+  const { services } = useApp();
   const rating = useProfileRating();
   const [human, setHuman] = useState<MoveInsight['human']>();
   const [humanError, setHumanError] = useState('');
-  const [aiText, setAiText] = useState<{ text: string; note?: string } | null>(null);
-  const [aiBusy, setAiBusy] = useState(false);
-  const [question, setQuestion] = useState('');
 
   // Pozisyon değişince ek verileri sıfırla
   useEffect(() => {
     setHuman(undefined);
     setHumanError('');
-    setAiText(null);
-    setQuestion('');
   }, [insight.fenBefore, insight.played.uci]);
 
   const full: MoveInsight = { ...insight, human };
@@ -37,13 +32,6 @@ export function InsightPanel({ insight, onTryLine }: { insight: MoveInsight; onT
     } catch (e) {
       setHumanError(e instanceof Error ? e.message : String(e));
     }
-  };
-
-  const askClaude = async () => {
-    setAiBusy(true);
-    const res = await explainInsight(full, services.explainer(settings), { rating, question });
-    setAiText({ text: res.text, note: res.error ? `Claude'a ulaşılamadı (${res.error}); şablon açıklama gösteriliyor.` : undefined });
-    setAiBusy(false);
   };
 
   const allMotifs = [...insight.played.motifs, ...(insight.refutation?.motifs ?? [])];
@@ -74,8 +62,7 @@ export function InsightPanel({ insight, onTryLine }: { insight: MoveInsight; onT
         </div>
       )}
 
-      <Explanation text={aiText?.text ?? explainWithTemplate(full)} />
-      {aiText?.note && <div className="small error">{aiText.note}</div>}
+      <Explanation text={explainWithTemplate(full)} />
 
       <div className="row small">
         {insight.refutation && (
@@ -90,20 +77,6 @@ export function InsightPanel({ insight, onTryLine }: { insight: MoveInsight; onT
       </div>
       {humanError && <div className="small error">Lichess verisi alınamadı: {humanError}. Ayarlar'dan Lichess tokeni eklemeyi dene.</div>}
 
-      <div className="stack" style={{ gap: 6 }}>
-        <div className="row">
-          <input
-            style={{ flex: 1 }}
-            placeholder={settings.useClaude ? 'Claude\'a sor: ör. "Neden at yerine fil?"' : 'Claude kapalı (Ayarlar)'}
-            value={question}
-            disabled={!settings.useClaude}
-            onChange={(e) => setQuestion(e.target.value)}
-          />
-          <button className="primary" disabled={!settings.useClaude || aiBusy} onClick={() => void askClaude()}>
-            {aiBusy ? 'Düşünüyor…' : 'Claude ile açıkla'}
-          </button>
-        </div>
-      </div>
     </div>
   );
 }

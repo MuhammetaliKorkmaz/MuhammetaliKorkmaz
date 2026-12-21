@@ -1,8 +1,7 @@
 /**
  * "Neden?" katmanının veri modeli.
  * Motor çıktısını (skorlar, varyantlar) + motif tespitini tek bir yapılandırılmış
- * nesnede toplar. Hem şablon açıklayıcı hem dil modeli SADECE bu nesneyi kullanır;
- * böylece dil modeli asla kendi başına hamle uydurmaz.
+ * nesnede toplar. Açıklama metni (templateExplainer) sadece bu nesneden üretilir.
  */
 import { applyUci, formatLine, moveNumberLabel, pvToSan, sideToMove } from '../chess/notation';
 import { Board } from '../chess/board';

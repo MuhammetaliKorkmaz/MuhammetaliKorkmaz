@@ -143,9 +143,6 @@ export interface Settings {
   multiPv: number;
   /** Açılış sayılacak maksimum yarım hamle sayısı. */
   openingPlyLimit: number;
-  claudeApiKey?: string;
-  claudeModel: string;
-  useClaude: boolean;
   lichessToken?: string;
   activeProfileId?: string;
 }
@@ -154,6 +151,4 @@ export const DEFAULT_SETTINGS: Settings = {
   analysisDepth: 14,
   multiPv: 3,
   openingPlyLimit: 24,
-  claudeModel: 'claude-opus-5-5',
-  useClaude: false,
 };

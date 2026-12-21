@@ -3,10 +3,8 @@
  * Somut uygulamalar src/services altındadır ve değiştirilebilir:
  *  - Tarayıcıda Stockfish WASM, mobilde yerel Stockfish ikilisi,
  *  - Lichess açılış kitabı yerine başka bir kitap,
- *  - Claude açıklayıcısı yerine şablon açıklayıcı ...
  */
 import type { PositionAnalysis } from './types';
-import type { MoveInsight } from './explain/insight';
 
 export interface AnalyzeOptions {
   depth: number;
@@ -45,17 +43,4 @@ export interface OpeningBook {
 /** "Bu reytingdeki insanlar burada genelde ne oynar?" — Lichess istatistiği veya ileride Maia. */
 export interface HumanMovePredictor {
   predict(fen: string, rating: number): Promise<BookPosition>;
-}
-
-export interface ExplainContext {
-  /** Kullanıcının yaklaşık reytingi — anlatım seviyesini ayarlamak için. */
-  rating?: number;
-  /** Ek soru (ör. "Neden fil değil de at?") */
-  question?: string;
-}
-
-/** Motor verisini doğal dilde anlatan bileşen. Hamle HESAPLAMAZ, sadece anlatır. */
-export interface Explainer {
-  readonly id: string;
-  explain(insight: MoveInsight, context?: ExplainContext): Promise<string>;
 }

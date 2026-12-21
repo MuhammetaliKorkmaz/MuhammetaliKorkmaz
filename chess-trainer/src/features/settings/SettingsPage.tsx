@@ -94,36 +94,11 @@ function AnalysisSection() {
   );
 }
 
-function ExplainSection() {
+function LichessSection() {
   const { settings, updateSettings } = useApp();
   return (
     <section className="panel stack">
-      <h2>Açıklamalar</h2>
-      <p className="muted small">
-        Tüm açıklamalar varsayılan olarak hazır Türkçe cümlelerle, internet ve API anahtarı olmadan üretilir
-        (hamle değeri, çürütme varyantı, taktik motifler, konumsal prensipler). Cümleleri değiştirmek için
-        <code> src/i18n/phrases.tr.ts</code> dosyasını düzenlemek yeterli.
-      </p>
-      <p className="muted small">
-        İsteğe bağlı: Claude açıkken "Claude ile açıkla" düğmesi aynı motor verisini daha serbest bir dille anlatır ve
-        sorularını cevaplar; hamleyi kendisi hesaplamaz. Anahtar sadece bu bilgisayarda saklanır.
-      </p>
-      <label className="inline">
-        <input type="checkbox" checked={settings.useClaude} onChange={(e) => void updateSettings({ useClaude: e.target.checked })} />
-        Claude düğmesini etkinleştir (isteğe bağlı)
-      </label>
-      <div className="row">
-        <label>
-          API anahtarı
-          <input type="password" style={{ width: 360 }} value={settings.claudeApiKey ?? ''} placeholder="sk-ant-..." onChange={(e) => void updateSettings({ claudeApiKey: e.target.value || undefined })} />
-        </label>
-        <label>
-          Model
-          <input value={settings.claudeModel} onChange={(e) => void updateSettings({ claudeModel: e.target.value })} />
-        </label>
-      </div>
-      <p className="muted small">Anahtarı console.anthropic.com adresinden alabilirsin.</p>
-      <h2 style={{ marginTop: 10 }}>Lichess (açılış kitabı)</h2>
+      <h2>Lichess (açılış kitabı)</h2>
       <label>
         Kişisel erişim tokeni (isteğe bağlı; açılış veritabanı yanıt vermezse gerekir)
         <input type="password" style={{ width: 360 }} value={settings.lichessToken ?? ''} onChange={(e) => void updateSettings({ lichessToken: e.target.value || undefined })} />
@@ -176,7 +151,7 @@ export function SettingsPage() {
       <h1>Ayarlar</h1>
       <ProfilesSection />
       <AnalysisSection />
-      <ExplainSection />
+      <LichessSection />
       <BackupSection />
     </div>
   );

@@ -3,7 +3,7 @@
  * Taktik motifler "ne kazanılıyor/kaybediliyor" sorusunu cevaplar; kavramlar ise
  * "hangi satranç prensibine uyuluyor/aykırı davranılıyor" sorusunu:
  * gelişim, rok, merkez, piyon yapısı, açık hatlar, taş aktivitesi, değişim kararları...
- * Bu sayede taktik olmayan hatalar da dil modeline ihtiyaç duymadan açıklanabilir.
+ * Bu sayede taktik olmayan hatalar da hazır cümlelerle açıklanabilir.
  *
  * Yeni kavram eklemek: ConceptKind'a değer ekle, detectConcepts içine kuralı yaz,
  * i18n/phrases.tr.ts içindeki CONCEPT_PHRASES'e cümlesini ekle.

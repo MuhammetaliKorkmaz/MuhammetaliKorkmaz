@@ -11,8 +11,9 @@ Kişisel satranç çalışma uygulaması (React + TypeScript + Vite). Arayüz ve
 - Katmanlar: `domain` (saf, yan etkisiz) ← `application` ← `features`/`ui`. `services` portları (`domain/ports.ts`) uygular.
   `domain` içinde React, DOM, fetch veya Dexie kullanma.
 - Skorlar her zaman BEYAZ açısından saklanır (`Score`); taraf açısı için `winPercentFor(score, color)`.
-- Açıklamaların ana kaynağı hazır cümle bankasıdır (`src/i18n/phrases.tr.ts`); Claude isteğe bağlı bir ektir, uygulama onsuz tam çalışmalı.
-- Dil modeli hamle hesaplamaz: sadece `MoveInsight` verisini anlatır. Yeni açıklama özelliği önce `MoveInsight`'a veri olarak eklenir.
+- Açıklamalar SADECE hazır cümle bankasından (`src/i18n/phrases.tr.ts`) üretilir. Kullanıcı isteğiyle Claude/LLM API'si
+  kaldırıldı; dış yapay zekâ servisi veya API anahtarı gerektiren özellik ekleme.
+- Yeni açıklama özelliği önce `MoveInsight`'a veri olarak eklenir, sonra `templateExplainer.ts` + `phrases.tr.ts`.
 - Dexie şeması değişirse `storage/db.ts` içinde `version()` artır.
 - Port 5180 sabit kalmalı (IndexedDB verisi origin'e bağlı).
 - Domain mantığına eklenen her şey için `*.test.ts` yaz.

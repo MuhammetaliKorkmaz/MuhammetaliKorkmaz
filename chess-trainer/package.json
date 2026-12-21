@@ -15,7 +15,6 @@
     "postinstall": "node scripts/copy-stockfish.mjs"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.23.0",
     "chess.js": "^1.4.0",
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",

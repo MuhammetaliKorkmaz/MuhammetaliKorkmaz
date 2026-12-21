@@ -7,6 +7,8 @@ import type { BookDeviation } from '@/domain/openings/deviation';
 import type { KeyValueCache } from '@/services/lichess/LichessExplorer';
 import { db, type ChessTrainerDb } from './db';
 
+const LEGACY_SETTING_KEYS = ['claudeApiKey', 'claudeModel', 'useClaude'];
+
 export function createRepositories(database: ChessTrainerDb = db) {
   return {
     profiles: {
@@ -78,7 +80,14 @@ export function createRepositories(database: ChessTrainerDb = db) {
     settings: {
       async get(): Promise<Settings> {
         const row = await database.settings.get('settings');
-        return { ...DEFAULT_SETTINGS, ...((row?.value as Partial<Settings>) ?? {}) };
+        const stored = { ...((row?.value as Record<string, unknown>) ?? {}) };
+        // Eski sürümlerden kalan, artık kullanılmayan ayarlar (ör. Claude API anahtarı) temizlenir.
+        const legacy = LEGACY_SETTING_KEYS.filter((k) => k in stored);
+        if (legacy.length) {
+          legacy.forEach((k) => delete stored[k]);
+          await database.settings.put({ key: 'settings', value: stored });
+        }
+        return { ...DEFAULT_SETTINGS, ...(stored as Partial<Settings>) };
       },
       async update(changes: Partial<Settings>): Promise<Settings> {
         const next = { ...(await this.get()), ...changes };

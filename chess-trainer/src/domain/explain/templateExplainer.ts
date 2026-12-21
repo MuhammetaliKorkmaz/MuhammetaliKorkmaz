@@ -1,6 +1,6 @@
 /**
  * İnternet ve API anahtarı gerektirmeyen, kural tabanlı Türkçe açıklayıcı.
- * Uygulamanın VARSAYILAN açıklayıcısıdır. Cümleler src/i18n/phrases.tr.ts dosyasındaki
+ * Cümleler src/i18n/phrases.tr.ts dosyasındaki
  * hazır cümle bankasından gelir; burada sadece hangi cümlenin ne zaman söyleneceğine karar verilir.
  *
  * Anlatım sırası:
@@ -12,7 +12,6 @@
  */
 import { PIECE_NAME } from '@/i18n/tr';
 import * as P from '@/i18n/phrases.tr';
-import type { Explainer } from '../ports';
 import type { Motif, MotifPiece } from '../motifs/motifs';
 import type { Concept, Polarity } from '../concepts/concepts';
 import { isError } from '../analysis/classify';
@@ -167,8 +166,3 @@ export function explainWithTemplate(insight: MoveInsight): string {
 
   return out.join('\n\n');
 }
-
-export const templateExplainer: Explainer = {
-  id: 'template',
-  explain: async (insight) => explainWithTemplate(insight),
-};

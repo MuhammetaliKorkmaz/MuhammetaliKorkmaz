@@ -19,10 +19,8 @@ Senin ve kardeşinin bilgisayarında çalışır; tüm veriler o bilgisayarda ka
   - *Konumsal prensipler:* gelişim, rok, merkez, erken vezir, aynı taşı tekrar oynamak, çift/izole/geçer piyon,
     açık hatta kale, kenardaki at, öndeyken/gerideyken değişim, oyun sonunda aktif şah,
   - *Oyun özeti:* isabet yorumu, hata sayıları, hataların hangi evrede yoğunlaştığı, en pahalı hamle.
-  - Bütün bu açıklamalar **hazır Türkçe cümlelerle** üretilir; internet veya API anahtarı gerekmez.
-    Cümleler `src/i18n/phrases.tr.ts` dosyasında toplanmıştır, istediğin gibi düzenleyebilirsin.
-  - *Claude ile açıkla (isteğe bağlı ek):* aynı motor verisini daha serbest bir dille anlatır, sorularını cevaplar.
-    Claude hamle **hesaplamaz**; uygulama Claude olmadan da tam çalışır.
+  - Bütün bu açıklamalar **hazır Türkçe cümlelerle** üretilir; dış bir yapay zekâ servisine veya API anahtarına
+    gerek yoktur. Cümleler `src/i18n/phrases.tr.ts` dosyasında toplanmıştır, istediğin gibi düzenleyebilirsin.
 - **Açılış çalışması.**
   - Kendi oyunlarından beyaz ve siyah için **repertuvar ağacı**: her hamlede kaç oyun, puan yüzdesi, ortalama kayıp.
   - **Kitapla karşılaştırma** (Lichess ustalar veritabanı): kitaptan ilk nerede çıkıldığı, kitapta ne oynandığı.
@@ -68,9 +66,6 @@ Masaüstüne simge gelir ve uygulama kendi penceresinde açılır. (Yine de arka
 5. **Antrenman:** her gün sırası gelen kartları çöz.
 
 İsteğe bağlı:
-- **Claude açıklamaları:** Ayarlar → Açıklamalar bölümüne [console.anthropic.com](https://console.anthropic.com)
-  adresinden alınan API anahtarını gir ve "Claude ile açıkla"yı işaretle. Anahtar sadece o bilgisayarda saklanır.
-  (Kullanım ücretlidir; kapalıyken kural tabanlı Türkçe açıklamalar kullanılır.)
 - **Lichess tokeni:** Kitap / "insanlar ne oynuyor" verisi hata verirse lichess.org → Tercihler → API erişim
   tokenleri bölümünden izin seçmeden bir token oluşturup Ayarlar'a gir.
 
@@ -92,7 +87,7 @@ değiştirilebilir, ileride mobil veya web sürümü aynı çekirdeği kullanabi
 src/
   domain/          Saf satranç ve öğrenme mantığı (React, tarayıcı, ağ YOK) — en çok test edilen kısım
     types.ts         Veri modelleri (oyun, analiz, kart, ayarlar)
-    ports.ts         Dış dünyadan beklenen yetenekler: AnalysisEngine, OpeningBook, HumanMovePredictor, Explainer
+    ports.ts         Dış dünyadan beklenen yetenekler: AnalysisEngine, OpeningBook, HumanMovePredictor
     chess/           PGN/UCI/SAN dönüşümleri, motif tespiti için tahta geometrisi
     analysis/        Kazanma yüzdesi, hamle sınıflandırma, isabet
     motifs/          Taktik motif tespiti (çatal, açmaz, asılı taş, şah güvenliği...)
@@ -104,7 +99,6 @@ src/
     engine/          UCI ayrıştırıcı + UciEngine (Web Worker'da Stockfish WASM)
     chesscom/        Chess.com PubAPI istemcisi (sıralı, beklemeli istek kuyruğu)
     lichess/         Lichess açılış gezgini (kitap + reyting bazlı insan istatistiği)
-    llm/             Claude açıklayıcısı
   storage/         IndexedDB (Dexie) şeması, depolar, yedekleme
   application/     Kullanım senaryoları: oyun analizi, senkron, açıklama, arka plan analiz kuyruğu, bağımlılık kabı
   features/        Ekranlar: games, review, openings, training, settings
@@ -118,7 +112,7 @@ Sık yapılacak değişiklikler:
 - **Yeni konumsal kavram:** `domain/concepts/concepts.ts` → `ConceptKind` + kural; cümlesi `phrases.tr.ts`, etiketi `i18n/tr.ts`.
 - **Yeni taktik motif:** `domain/motifs/motifs.ts` → `MotifKind` + dedektör; metni `templateExplainer.ts` ve `i18n/tr.ts`.
 - **Hata eşikleri:** `domain/analysis/classify.ts` → `CLASS_THRESHOLDS`.
-- **Başka motor/kitap/açıklayıcı:** ilgili portu uygulayan yeni bir sınıf yaz, `application/container.ts`'te bağla.
+- **Başka motor/kitap:** ilgili portu uygulayan yeni bir sınıf yaz, `application/container.ts`'te bağla.
   (Örn. Maia modeli `HumanMovePredictor` olarak takılabilir.)
 
 ## Yol haritası
@@ -128,7 +122,7 @@ Sık yapılacak değişiklikler:
 - [ ] Oyun içi zaman kullanımı analizi (Chess.com PGN'indeki saat bilgisi)
 - [ ] Gelişim grafikleri (isabet, hata sayısı, açılış başarısı zamanla)
 - [ ] Masaüstü paketi (Tauri) — `Baslat.bat` gerektirmeden çift tıklanan uygulama
-- [ ] Web/mobil yayın: Claude anahtarını sunucuda tutan proxy, isteğe bağlı bulut senkronu
+- [ ] Web/mobil yayın, isteğe bağlı bulut senkronu
 
 ## Lisans
 

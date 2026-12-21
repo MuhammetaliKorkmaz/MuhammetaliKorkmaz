@@ -1,7 +1,7 @@
 /**
  * HAZIR CÜMLE BANKASI (Türkçe)
  * ---------------------------------------------------------------
- * Açıklamaların tamamı buradaki cümlelerden üretilir; Claude API'sine gerek yoktur.
+ * Açıklamaların tamamı buradaki cümlelerden üretilir; dış bir yapay zekâ servisine gerek yoktur.
  * - Her durum için birden çok söyleyiş vardır; pozisyona göre biri seçilir (aynı pozisyonda hep aynısı).
  * - {suslu_parantez} içindeki adlar yer tutuculardır; cümleyi değiştirirken adlarını koruyun.
  * - Cümle eklemek/değiştirmek için sadece bu dosyayı düzenlemek yeterli.
