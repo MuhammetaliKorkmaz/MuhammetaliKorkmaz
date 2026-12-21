@@ -208,6 +208,9 @@ export function ReviewPage() {
   const summary = analysis ? summarizeGame(analysis, game.userColor, settings.openingPlyLimit) : undefined;
   const errors = analysis?.moves.filter((m) => m.color === game.userColor && (m.classification === 'mistake' || m.classification === 'blunder')) ?? [];
   const lastMoveSquares = preview ? undefined : lastMove ? parseUci(lastMove.uci) : undefined;
+  // Hamle rozeti: canlı değerlendirme (deneme modu dahil) veya kayıtlı analiz
+  const badgeCls = insight?.classification ?? (!variation && ply > 0 ? analysis?.moves[ply - 1]?.classification : undefined);
+  const moveBadge = lastMoveSquares && badgeCls ? { square: lastMoveSquares.to, cls: badgeCls } : undefined;
 
   return (
     <div className="workspace">
@@ -216,7 +219,7 @@ export function ReviewPage() {
         <PlayerStrip game={game} color={orientation === 'w' ? 'b' : 'w'} />
         <div className="board-frame">
           <EvalBar score={current?.fen === currentFen ? current?.lines[0]?.score : undefined} orientation={orientation} />
-          <ChessBoard fen={boardFen} orientation={orientation} arrows={arrows} marks={marks} lastMove={lastMoveSquares} flash={flash} onMove={preview ? undefined : onBoardMove} />
+          <ChessBoard fen={boardFen} orientation={orientation} arrows={arrows} marks={marks} lastMove={lastMoveSquares} moveBadge={moveBadge} flash={flash} onMove={preview ? undefined : onBoardMove} />
         </div>
         <PlayerStrip game={game} color={orientation} />
         <div className="board-toolbar">

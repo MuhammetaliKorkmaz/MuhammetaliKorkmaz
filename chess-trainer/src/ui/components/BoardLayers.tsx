@@ -50,12 +50,12 @@ export function BoardLegend({ toggles, only = ALL, showLineHint = false }: { tog
     <div className="legend">
       {showLineHint && <span className="muted">Sağdaki bir varyantın üzerine gel: tahtada numaralı oklarla görünür</span>}
       {on('threats') && (
-        <span><i style={{ background: 'rgb(239,77,77)' }} />tehlikedeki taşın <i style={{ background: 'rgb(242,200,75)' }} />alınabilir taş</span>
+        <span><i style={{ background: 'rgb(201,78,72)' }} />tehlikedeki taşın <i style={{ background: 'rgb(227,179,61)' }} />alınabilir taş</span>
       )}
       {on('influence') && (
         <span>
-          <i style={{ background: 'rgba(239,77,77,.6)' }} />tehdit <i style={{ background: 'rgba(38,194,129,.6)' }} />koruma
-          <i style={{ background: 'rgba(0,214,255,.6)' }} />açılan hat <i style={{ background: 'rgba(255,149,0,.6)' }} />rakibe açılan
+          <i style={{ background: 'rgb(201,78,72)' }} />tehdit <i style={{ background: 'rgb(84,160,96)' }} />koruma
+          <i style={{ background: 'rgb(64,170,186)' }} />açılan hat <i style={{ background: 'rgb(214,140,62)' }} />rakibe açılan
         </span>
       )}
     </div>

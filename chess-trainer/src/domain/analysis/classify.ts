@@ -60,7 +60,7 @@ export const CLASS_SYMBOL: Record<MoveClass, string> = {
   book: '📖',
   best: '★',
   excellent: '!',
-  good: '',
+  good: '✓',
   inaccuracy: '?!',
   mistake: '?',
   blunder: '??',

@@ -8,12 +8,12 @@ import { parseUci } from '@/domain/chess/notation';
 import { addMark, type BoardArrow, type SquareMarks } from '@/ui/components/ChessBoard';
 
 export const ARROW = {
-  threat: 'rgba(239, 77, 77, 0.9)',
-  chance: 'rgba(242, 200, 75, 0.9)',
-  mine: 'rgba(92, 156, 255, 0.85)',
-  theirs: 'rgba(255, 149, 0, 0.85)',
-  played: 'rgba(239, 77, 77, 0.85)',
-  best: 'rgba(38, 194, 129, 0.92)',
+  threat: 'rgba(201, 78, 72, 0.88)',
+  chance: 'rgba(227, 179, 61, 0.88)',
+  mine: 'rgba(98, 140, 204, 0.88)',
+  theirs: 'rgba(214, 140, 62, 0.88)',
+  played: 'rgba(201, 78, 72, 0.88)',
+  best: 'rgba(90, 158, 79, 0.9)',
 };
 
 /** Bir varyantı adım adım gösterir: oklar + hedef karelerde 1, 2, 3... numaraları. */

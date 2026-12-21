@@ -9,7 +9,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Chessboard } from 'react-chessboard';
 import { Chess } from 'chess.js';
-import type { Color } from '@/domain/types';
+import type { Color, MoveClass } from '@/domain/types';
+import { CLASS_SYMBOL } from '@/domain/analysis/classify';
 import { legalTargets, pieceInfluence } from '@/domain/chess/influence';
 
 export type OverlayKind = 'last' | 'selected' | 'threat' | 'defend' | 'control' | 'opened' | 'opp' | 'exposed' | 'target' | 'legal' | 'capture' | 'step';
@@ -43,6 +44,19 @@ interface Props {
   movableColor?: Color;
   /** Bir taşa tıklanınca etki alanını göster */
   inspect?: boolean;
+  /** Son hamlenin değerlendirmesi: hedef karede rozet + son hamle karelerini sınıf renginde boyar */
+  moveBadge?: { square: string; cls: MoveClass };
+}
+
+function BadgeGlyph({ cls }: { cls: MoveClass }) {
+  if (cls === 'book') {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
+        <path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM4 5v16" />
+      </svg>
+    );
+  }
+  return <>{CLASS_SYMBOL[cls]}</>;
 }
 
 /**
@@ -59,7 +73,7 @@ export function addMark(marks: SquareMarks, square: string, mark: SquareMark) {
   (marks[square] ??= []).push(mark);
 }
 
-export function ChessBoard({ fen, orientation = 'w', arrows = [], lastMove, marks, flash, onMove, movableColor, inspect = true }: Props) {
+export function ChessBoard({ fen, orientation = 'w', arrows = [], lastMove, marks, flash, onMove, movableColor, inspect = true, moveBadge }: Props) {
   const [selected, setSelected] = useState<string | null>(null);
   useEffect(() => setSelected(null), [fen]);
 
@@ -135,7 +149,7 @@ export function ChessBoard({ fen, orientation = 'w', arrows = [], lastMove, mark
           squareRenderer: ({ square, children }) => (
             <div className="sq">
               {staticMarks[square]?.map((m, i) => (
-                <div key={`s${i}${m.kind}`} className={`ov ${m.kind === 'capture' ? 'legal capture' : m.kind}`}>
+                <div key={`s${i}${m.kind}`} className={`ov ${m.kind === 'capture' ? 'legal capture' : m.kind}${m.kind === 'last' && moveBadge ? ` cls-${moveBadge.cls}` : ''}`}>
                   {m.label && <span className="lbl">{m.label}</span>}
                 </div>
               ))}
@@ -143,6 +157,11 @@ export function ChessBoard({ fen, orientation = 'w', arrows = [], lastMove, mark
                 <div key={`${flash.key}-${i}-${m.kind}`} className={`ov flash ${m.kind}`} />
               ))}
               {children}
+              {moveBadge?.square === square && (
+                <span key={`${fen}-${moveBadge.cls}`} className={`move-badge ${moveBadge.cls}`} title={moveBadge.cls}>
+                  <BadgeGlyph cls={moveBadge.cls} />
+                </span>
+              )}
             </div>
           ),
           canDragPiece: ({ piece }) => canMoveColor(piece.pieceType[0] as Color),

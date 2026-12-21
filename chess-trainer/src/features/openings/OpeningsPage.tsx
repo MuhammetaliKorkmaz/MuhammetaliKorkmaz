@@ -52,13 +52,13 @@ export function OpeningsPage() {
     for (const c of node.children.slice(0, 6)) {
       const { from, to } = parseUci(c.uci);
       const alpha = hoverUci ? (c.uci === hoverUci ? 0.95 : 0.15) : 0.3 + 0.6 * (c.games / max);
-      out.push({ from, to, color: `rgba(92, 156, 255, ${alpha.toFixed(2)})` });
+      out.push({ from, to, color: `rgba(98, 140, 204, ${alpha.toFixed(2)})` });
     }
     const shownBook = book?.fen === node.fen ? book.pos : undefined;
     for (const m of shownBook?.moves.slice(0, 4) ?? []) {
       if (node.children.some((c) => c.uci === m.uci)) continue;
       const { from, to } = parseUci(m.uci);
-      out.push({ from, to, color: `rgba(178, 132, 255, ${hoverUci && hoverUci !== m.uci ? 0.15 : 0.75})` });
+      out.push({ from, to, color: `rgba(150, 120, 200, ${hoverUci && hoverUci !== m.uci ? 0.15 : 0.75})` });
     }
     return out;
   }, [node, hoverUci, book]);
@@ -109,8 +109,8 @@ export function OpeningsPage() {
           <button className="icon" title="En sık oynanan devam" onClick={() => node.children[0] && setPath(node.children[0].path)}><Icon name="next" /></button>
           <span className="spacer" />
           <div className="legend">
-            <span><i style={{ background: 'rgb(92,156,255)' }} />oyunlarındaki hamleler (kalın = sık)</span>
-            <span><i style={{ background: 'rgb(178,132,255)' }} />kitapta olup senin oynamadıkların</span>
+            <span><i style={{ background: 'rgb(98,140,204)' }} />oyunlarındaki hamleler (kalın = sık)</span>
+            <span><i style={{ background: 'rgb(150,120,200)' }} />kitapta olup senin oynamadıkların</span>
           </div>
         </div>
       </div>
