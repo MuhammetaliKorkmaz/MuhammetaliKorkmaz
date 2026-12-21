@@ -36,6 +36,13 @@ function update() {
   if (!has('git')) return info('git kurulu değil; güncelleme atlandı. (https://git-scm.com adresinden kurabilirsin.)');
   if (!run('git', ['rev-parse', '--is-inside-work-tree']).ok) return info('Bu klasör bir git deposu değil; güncelleme atlandı.');
   const before = run('git', ['rev-parse', 'HEAD']).out;
+  // npm'in kendiliğinden değiştirdiği dosyalar güncellemeyi engellemesin (kullanıcı bunları elle düzenlemez).
+  for (const f of ['package-lock.json']) {
+    if (!run('git', ['diff', '--quiet', '--', f]).ok) {
+      run('git', ['checkout', '--', f]);
+      info(`${f} dosyasındaki otomatik değişiklik geri alındı.`);
+    }
+  }
   const pull = run('git', ['pull', '--ff-only', '--autostash'], { timeout: 60_000 });
   if (!pull.ok) {
     info('Güncelleme indirilemedi (internet yok veya yerel değişiklik çakışması). Mevcut sürümle devam ediliyor.');
