@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useApp, useJobs } from '@/app/AppContext';
-import { syncChessCom, pgnToGames, type SyncProgress } from '@/application/importGames';
+import { useApp, useJobs, useSyncState } from '@/app/AppContext';
+import { pgnToGames } from '@/application/importGames';
 import type { Color, GameRecord, TimeClass, UserOutcome } from '@/domain/types';
 import { OUTCOME_LABEL, TIME_CLASS_LABEL } from '@/i18n/tr';
 import { simplifyOpeningName } from '@/domain/openings/repertoire';
@@ -11,26 +11,19 @@ import { Modal, Progress, Segmented, Side } from '@/ui/components/Common';
 import { Icon } from '@/ui/components/Icon';
 import { EmptyState, LoadingState } from '@/ui/components/States';
 
-function useSync() {
-  const { services, profile } = useApp();
-  const [progress, setProgress] = useState<SyncProgress | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<{ text: string; error?: boolean } | null>(null);
-  const sync = async () => {
-    if (!profile) return;
-    setBusy(true);
-    setMsg(null);
-    try {
-      const { added } = await syncChessCom(profile, { client: services.chessCom, repos: services.repos }, setProgress);
-      setMsg({ text: added ? `${added} yeni oyun eklendi.` : 'Yeni oyun yok, her şey güncel.' });
-    } catch (e) {
-      setMsg({ text: e instanceof Error ? e.message : String(e), error: true });
-    } finally {
-      setBusy(false);
-      setProgress(null);
-    }
-  };
-  return { sync, busy, progress, msg, canSync: !!profile?.chessComUsername };
+/** Son kontrolün sonucu. Kendiliğinden yapılan kontrollerde hata sessizce, tek satırda söylenir. */
+function SyncStatus({ profileId }: { profileId: string }) {
+  const { settings } = useApp();
+  const { busy, progress, results } = useSyncState();
+  const last = results[profileId];
+  if (busy === profileId && progress && progress.total > 1) {
+    return <div className="stack" role="status"><span className="small">{progress.archive.split('/').slice(-2).reverse().join('/')} indiriliyor, {progress.index}/{progress.total} ay, {progress.added} yeni oyun</span><Progress value={progress.index} total={progress.total} /></div>;
+  }
+  if (!last) return null;
+  if (last.error && last.manual) return <div className="notice bad" role="status">Oyunlar getirilemedi: {last.error}</div>;
+  if (last.added || last.manual) return <div className="notice good" role="status">{last.added ? `${last.added} yeni oyun eklendi.` : 'Yeni oyun yok. Az önce bitirdiğin oyunu Chess.com gecikmeli yayımlayabilir.'}</div>;
+  const time = new Date(last.at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+  return <p className="small muted" role="status">{last.error ? `Saat ${time} kontrolünde Chess.com'a ulaşılamadı, yeniden denenecek.` : `Chess.com ${time} itibarıyla kontrol edildi, yeni oyun yok.`}{settings.autoSync ? '' : ' Otomatik getirme Ayarlar\'da kapalı.'}</p>;
 }
 
 function PgnImportModal({ onClose }: { onClose: () => void }) {
@@ -64,7 +57,8 @@ export function GamesPage() {
   const { services, profile } = useApp();
   const navigate = useNavigate();
   const jobs = useJobs();
-  const { sync, busy, progress, msg, canSync } = useSync();
+  const busy = useSyncState().busy !== undefined;
+  const canSync = !!profile?.chessComUsername;
   const games = useLiveQuery(() => (profile ? services.repos.games.byProfile(profile.id) : []), [profile?.id]);
   const [color, setColor] = useState<'' | Color>('');
   const [outcome, setOutcome] = useState<'' | UserOutcome>('');
@@ -98,12 +92,11 @@ export function GamesPage() {
         <span className="spacer" />
         <button onClick={() => setImportOpen(true)}><Icon name="upload" size={17} />PGN ekle</button>
         {canSync
-          ? <button className="primary" onClick={() => void sync()} disabled={busy}><Icon name="sync" size={17} />{busy ? 'Getiriliyor…' : 'Yeni oyunları getir'}</button>
+          ? <button className="primary" onClick={() => void services.sync.sync(profile!.id, true)} disabled={busy}><Icon name="sync" size={17} />{busy ? 'Getiriliyor…' : 'Yeni oyunları getir'}</button>
           : <Link className="btn primary" to="/settings">Chess.com adını gir</Link>}
       </header>
 
-      {progress && <div className="stack" role="status"><span className="small">{progress.archive.split('/').slice(-2).reverse().join('/')} indiriliyor, {progress.index}/{progress.total} ay, {progress.added} yeni oyun</span><Progress value={progress.index} total={progress.total} /></div>}
-      {!progress && msg && <div className={`notice ${msg.error ? 'bad' : 'good'}`} role="status">{msg.error ? `Oyunlar getirilemedi: ${msg.text}` : msg.text}</div>}
+      {profile && canSync && <SyncStatus profileId={profile.id} />}
       {jobs.lastError && <div className="notice bad" role="alert">Son analiz tamamlanamadı: {jobs.lastError}</div>}
 
       {list.length === 0 ? (

@@ -7,6 +7,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import type { Profile, Settings } from '@/domain/types';
 import { DEFAULT_SETTINGS } from '@/domain/types';
 import { createAppServices, type AppServices } from '@/application/container';
+import { upgradeAnalyses } from '@/application/upgradeAnalyses';
 
 interface AppContextValue {
   services: AppServices;
@@ -31,6 +32,11 @@ export function AppProvider({ children, services: injected }: { children: ReactN
     void services.repos.settings.get().then(setSettings);
   }, [services]);
   useEffect(() => services.setSettings(settings), [services, settings]);
+
+  useEffect(() => void upgradeAnalyses(services.repos).catch((e: unknown) => console.warn('Eski analizler güncellenemedi', e)), [services]);
+  // Kullanıcı adı eklenince/değişince ya da ayar açılınca beklemeden kontrol et
+  const usernames = profiles.map((p) => `${p.id}:${p.chessComUsername ?? ''}`).join('|');
+  useEffect(() => (settings.autoSync && usernames ? services.sync.start() : undefined), [services, settings.autoSync, usernames]);
 
   const updateSettings = useCallback(
     async (changes: Partial<Settings>) => setSettings(await services.repos.settings.update(changes)),
@@ -61,6 +67,12 @@ export function useApp(): AppContextValue {
 export function useJobs() {
   const { services } = useApp();
   return useSyncExternalStore(services.jobs.subscribe, services.jobs.getState);
+}
+
+/** Chess.com senkronunun durumu */
+export function useSyncState() {
+  const { services } = useApp();
+  return useSyncExternalStore(services.sync.subscribe, services.sync.getState);
 }
 
 /** Etkin profilin reytingi (son oyunlardan) — açıklama seviyesi ve insan istatistiği için. */

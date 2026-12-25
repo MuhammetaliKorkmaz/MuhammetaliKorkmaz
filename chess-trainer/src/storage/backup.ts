@@ -5,6 +5,9 @@
  */
 import { db, type ChessTrainerDb } from './db';
 
+/** Kayıtlı analizlerin hangi sınıflandırma sürümüne yükseltildiği (cache tablosunda) */
+export const CLASSIFIER_KEY = 'classifier-version';
+
 export interface BackupFile {
   app: 'chess-trainer';
   version: 1;
@@ -37,7 +40,7 @@ export async function exportBackup(database: ChessTrainerDb = db): Promise<Backu
 /** Yedeği mevcut verinin üzerine birleştirir (aynı kimlikli kayıtlar güncellenir). */
 export async function importBackup(data: BackupFile, database: ChessTrainerDb = db): Promise<void> {
   if (data.app !== 'chess-trainer') throw new Error('Bu dosya bu uygulamanın yedeği değil.');
-  await database.transaction('rw', [database.profiles, database.games, database.analyses, database.cards, database.deviations, database.studyLines, database.memories], async () => {
+  await database.transaction('rw', [database.profiles, database.games, database.analyses, database.cards, database.deviations, database.studyLines, database.memories, database.cache], async () => {
     await database.profiles.bulkPut(data.profiles as never[]);
     await database.games.bulkPut(data.games as never[]);
     await database.analyses.bulkPut(data.analyses as never[]);
@@ -45,5 +48,7 @@ export async function importBackup(data: BackupFile, database: ChessTrainerDb = 
     await database.deviations.bulkPut(data.deviations as never[]);
     await database.studyLines.bulkPut((data.studyLines ?? []) as never[]);
     await database.memories.bulkPut((data.memories ?? []) as never[]);
+    // Eski bir yedek eski kurallarla sınıflandırılmış olabilir; bir sonraki açılışta yeniden bakılsın
+    await database.cache.delete(CLASSIFIER_KEY);
   });
 }

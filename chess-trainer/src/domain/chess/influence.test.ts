@@ -41,6 +41,14 @@ describe('taş etkileşimi', () => {
     expect(threatArrows(fen)).toEqual([{ from: 'd1', to: 'd5', victim: 'b' }]);
   });
 
+  it('açmazdaki taşın yapamayacağı alış tehdit sayılmaz', () => {
+    const fen = 'r3k2r/pp4pp/4q3/2bp4/8/P3B1P1/2P2P1P/R2QK2R w KQkq - 2 20';
+    expect(threatArrows(fen).filter((t) => t.to === 'c5')).toEqual([]);
+    // Açmazdaki taş koruyamaz da: d7 atı e8 şahına bağlı, f6 filini koruyamaz
+    const pinned = '4k3/3n4/5b2/1B6/8/8/8/4KR2 w - - 0 1';
+    expect(threatArrows(pinned)).toContainEqual({ from: 'f1', to: 'f6', victim: 'b' });
+  });
+
   it('yasal hedefler', () => {
     expect(legalTargets(START, 'g1').sort()).toEqual(['f3', 'h3']);
     expect(legalTargets(START, 'e4')).toEqual([]);

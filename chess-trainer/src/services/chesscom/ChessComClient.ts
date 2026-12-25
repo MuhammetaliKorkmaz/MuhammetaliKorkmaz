@@ -33,12 +33,12 @@ export class ChessComClient {
   constructor(private readonly queue = new RequestQueue({ minIntervalMs: 1200, maxRetries: 4 })) {}
 
   async archives(username: string): Promise<string[]> {
-    const data = await this.queue.getJson<{ archives: string[] }>(`${BASE}/player/${encodeURIComponent(username.toLowerCase())}/games/archives`);
+    const data = await this.queue.getJson<{ archives: string[] }>(`${BASE}/player/${encodeURIComponent(username.toLowerCase())}/games/archives`, { cache: 'no-cache' });
     return data.archives ?? [];
   }
 
   async archiveGames(archiveUrl: string): Promise<ChessComGame[]> {
-    const data = await this.queue.getJson<{ games: ChessComGame[] }>(archiveUrl);
+    const data = await this.queue.getJson<{ games: ChessComGame[] }>(archiveUrl, { cache: 'no-cache' }); // tarayıcının eski kopyasını kullanma
     return data.games ?? [];
   }
 }
@@ -57,6 +57,9 @@ export function openingNameFromEcoUrl(url?: string): string | undefined {
   if (!slug) return undefined;
   return decodeURIComponent(slug).replace(/-/g, ' ').replace(/\s+/g, ' ').trim();
 }
+
+/** Kardeşler birbiriyle oynarsa aynı oyun iki profilde de olur; kimlik profile özeldir. */
+export const chessComGameId = (profileId: string, g: ChessComGame) => `${profileId}|${g.url}`;
 
 /** Chess.com oyununu uygulama modeline çevirir. Standart olmayan (varyant) oyunlar için null. */
 export function mapChessComGame(g: ChessComGame, profileId: string, username: string): GameRecord | null {
@@ -84,8 +87,7 @@ export function mapChessComGame(g: ChessComGame, profileId: string, username: st
   }
 
   return {
-    // Kardeşler birbiriyle oynarsa aynı oyun iki profilde de olur; kimlik profile özeldir.
-    id: `${profileId}|${g.url}`,
+    id: chessComGameId(profileId, g),
     profileId,
     source: 'chesscom',
     url: g.url,

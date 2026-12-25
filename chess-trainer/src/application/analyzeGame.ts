@@ -5,7 +5,7 @@
 import type { AnalysisEngine } from '@/domain/ports';
 import type { GameAnalysis, GameRecord, MoveAnalysis, PositionAnalysis, Settings } from '@/domain/types';
 import { parsePgn } from '@/domain/chess/notation';
-import { classifyMove, computeWinPercentLoss, gameAccuracy } from '@/domain/analysis/classify';
+import { CLASSIFIER_VERSION, classifyMove, computeWinPercentLoss, gameAccuracy } from '@/domain/analysis/classify';
 import { cardsFromGame, DEFAULT_CARD_OPTIONS } from '@/domain/training/cards';
 import type { Repositories } from '@/storage/repositories';
 
@@ -41,7 +41,7 @@ export async function runGameAnalysis(
     };
   });
 
-  return { gameId: game.id, depth: opts.depth, moves, accuracy: gameAccuracy(moves), createdAt: Date.now() };
+  return { gameId: game.id, depth: opts.depth, moves, accuracy: gameAccuracy(moves), rules: CLASSIFIER_VERSION, createdAt: Date.now() };
 }
 
 /** Analiz + kaydetme + kart üretimi. Üretilen yeni kart sayısını döner. */

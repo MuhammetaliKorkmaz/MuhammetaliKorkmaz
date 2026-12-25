@@ -38,15 +38,21 @@ export interface Motif {
 const toMotifPiece = (p: BoardPiece): MotifPiece => ({ type: p.type, square: p.square, color: p.color });
 const enemy = (c: Color): Color => (c === 'w' ? 'b' : 'w');
 
-/** Taş "asılı" mı: rakip saldırıyor ve ya korunmuyor ya da daha değersiz bir taşla saldırılıyor. */
+/**
+ * Taşı kârla alabilecek en değersiz rakip taş: ya geri alınamıyor ya da aldığından daha değersiz.
+ * Açmazdaki taşlar ne alabilir ne de koruyabilir sayılır.
+ */
+export function hangingTo(board: Board, piece: BoardPiece): BoardPiece | undefined {
+  if (piece.type === 'k') return undefined;
+  return board
+    .capturersOf(piece.square, enemy(piece.color))
+    .sort((a, b) => PIECE_VALUE[a.type] - PIECE_VALUE[b.type])
+    .find((a) => PIECE_VALUE[a.type] < PIECE_VALUE[piece.type] || board.moved(a.square, piece.square).capturersOf(piece.square, piece.color).length === 0);
+}
+
+/** Taş "asılı" mı: rakip onu kurallara uygun bir hamleyle kârlı biçimde alabiliyor. */
 export function isHanging(board: Board, piece: BoardPiece): boolean {
-  if (piece.type === 'k') return false;
-  const attackers = board.attackersOf(piece.square, enemy(piece.color));
-  if (attackers.length === 0) return false;
-  const defenders = board.attackersOf(piece.square, piece.color);
-  if (defenders.length === 0) return true;
-  const cheapest = Math.min(...attackers.map((a) => PIECE_VALUE[a.type]));
-  return cheapest < PIECE_VALUE[piece.type];
+  return !!hangingTo(board, piece);
 }
 
 export function hangingPieces(fen: string, color: Color): MotifPiece[] {
@@ -113,7 +119,7 @@ export function detectMoveMotifs(fenBefore: string, uci: string): Motif[] {
   // Rakibin korumasız taşına saldırı (çatal değilse)
   const hangingEnemyAttacked = after
     .pieces(them)
-    .filter((p) => isHanging(after, p) && after.attacksFrom(move.to).includes(p.square));
+    .filter((p) => isHanging(after, p) && after.capturersOf(p.square, me).some((a) => a.square === move.to));
   if (hangingEnemyAttacked.length > 0 && forkTargets.length < 2 && !move.captured) {
     motifs.push({ kind: 'attacks-hanging', actor: toMotifPiece(actor), targets: hangingEnemyAttacked.map(toMotifPiece) });
   }
@@ -188,14 +194,46 @@ function weakensKing(before: Board, from: string, piece: PieceType, color: Color
   return Math.abs(pf - kf) <= 1 && pr === shieldRank;
 }
 
+/** Fedanın net bedeli en az bu kadar olmalı (piyon birimi): kaliteyi (kale-fil) sayar, piyon gambitini saymaz. */
+const SACRIFICE_MIN_COST = 2;
+
+/** Sıradaki taraf karede alışverişe girerse net kazancı; istemezse almaz (0). Yalnız yasal hamleler. */
+function exchangeGain(chess: Chess, square: string): number {
+  const captures = chess.moves({ verbose: true }).filter((m) => m.captured && m.to === square);
+  if (!captures.length) return 0;
+  const cheapest = captures.reduce((a, b) => (PIECE_VALUE[b.piece as PieceType] < PIECE_VALUE[a.piece as PieceType] ? b : a));
+  chess.move(cheapest);
+  const gain = PIECE_VALUE[cheapest.captured as PieceType] - exchangeGain(chess, square);
+  chess.undo();
+  return Math.max(0, gain);
+}
+
+/** Sıradaki tarafın hemen yapabileceği en kârlı alış. */
+function bestCapture(chess: Chess): number {
+  const squares = new Set(chess.moves({ verbose: true }).filter((m) => m.captured).map((m) => m.to));
+  return Math.max(0, ...[...squares].map((s) => exchangeGain(chess, s)));
+}
+
 /**
- * Taş fedası mı? Hamleden sonra en az hafif taş (at/fil) değerinde bir kendi taşımız
- * yeni asılı kalıyorsa veya daha değerli taşla daha değersiz bir taş alınıp alan taş asılı kalıyorsa.
- * Piyon fedaları (gambitler) sayılmaz.
+ * Taş fedası mı? Hamle yeni bir taşı (at/fil ve üstü) açıkta bırakmalı, rakip onu YASAL olarak alabilmeli ve
+ * alınca karşılığı hemen geri gelmemeli. Şunlar feda değildir: alacak taş açmazda (şaha: yasal değil; vezire:
+ * arkasındaki vezir düşer), eşit değişim, geri alma. Piyon fedaları (gambitler) sayılmaz.
  */
 export function isSacrifice(fenBefore: string, uci: string): boolean {
-  const hanging = detectMoveMotifs(fenBefore, uci).find((m) => m.kind === 'hangs-piece');
-  return !!hanging && hanging.targets.some((t) => PIECE_VALUE[t.type] >= 3 && t.type !== 'k');
+  const offered = new Set(detectMoveMotifs(fenBefore, uci).find((m) => m.kind === 'hangs-piece')?.targets.filter((t) => PIECE_VALUE[t.type] >= 3).map((t) => t.square));
+  if (!offered.size) return false;
+  const chess = new Chess(fenBefore);
+  const won = chess.move(parseUci(uci)).captured;
+  const paidBack = won ? PIECE_VALUE[won as PieceType] : 0;
+  return chess
+    .moves({ verbose: true })
+    .filter((m) => m.captured && offered.has(m.to))
+    .some((m) => {
+      chess.move(m);
+      const regain = bestCapture(chess);
+      chess.undo();
+      return PIECE_VALUE[m.captured as PieceType] - paidBack - (regain >= 2 ? regain : 0) >= SACRIFICE_MIN_COST;
+    });
 }
 
 /** Bir varyantı oynatarak materyal değişimini hesaplar (hamleyi yapan taraf açısından, piyon birimi). */

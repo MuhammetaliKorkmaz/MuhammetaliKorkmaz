@@ -3,9 +3,9 @@
  * Tahtadaki görsel katmanlar (parlayan hatlar, tehdit okları) bu fonksiyonlardan beslenir.
  */
 import { Chess } from 'chess.js';
-import { Board, PIECE_VALUE } from './board';
+import { Board } from './board';
 import { parseUci } from './notation';
-import { isHanging } from '../motifs/motifs';
+import { hangingTo, isHanging } from '../motifs/motifs';
 import type { Color } from '../types';
 
 export interface Influence {
@@ -107,10 +107,8 @@ export function threatArrows(fen: string): ThreatArrow[] {
   const board = new Board(fen);
   const out: ThreatArrow[] = [];
   for (const p of board.pieces()) {
-    if (!isHanging(board, p)) continue;
-    const attackers = board.attackersOf(p.square, p.color === 'w' ? 'b' : 'w');
-    const cheapest = attackers.sort((a, b) => PIECE_VALUE[a.type] - PIECE_VALUE[b.type])[0];
-    if (cheapest) out.push({ from: cheapest.square, to: p.square, victim: p.color });
+    const attacker = hangingTo(board, p);
+    if (attacker) out.push({ from: attacker.square, to: p.square, victim: p.color });
   }
   return out;
 }

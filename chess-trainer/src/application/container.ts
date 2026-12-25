@@ -11,6 +11,7 @@ import { ChessComClient } from '@/services/chesscom/ChessComClient';
 import { LichessExplorer } from '@/services/lichess/LichessExplorer';
 import { createRepositories, type Repositories } from '@/storage/repositories';
 import { AnalysisJobs } from './analysisJobs';
+import { AutoSync } from './autoSync';
 
 export interface AppServices {
   repos: Repositories;
@@ -18,10 +19,10 @@ export interface AppServices {
   engine: () => AnalysisEngine;
   /** Etkileşimli (canlı) analiz için ayrı motor — uzun analiz sürerken de cevap verir */
   liveEngine: () => AnalysisEngine;
-  chessCom: ChessComClient;
   book: OpeningBook;
   human: HumanMovePredictor;
   jobs: AnalysisJobs;
+  sync: AutoSync;
   /** UI ayarları değiştikçe servislerin güncel ayarı görmesi için */
   setSettings: (s: Settings) => void;
 }
@@ -39,15 +40,17 @@ export function createAppServices(): AppServices {
   const explorer = new LichessExplorer(repos.cache, () => settingsCache?.lichessToken);
 
   const engine = lazyEngine();
+  const chessCom = new ChessComClient();
+  const jobs = new AnalysisJobs({ engine, repos, settings: () => settingsCache ?? DEFAULT_SETTINGS });
   return {
     repos,
     engine,
-    jobs: new AnalysisJobs({ engine, repos, settings: () => settingsCache ?? DEFAULT_SETTINGS }),
+    jobs,
+    sync: new AutoSync({ client: chessCom, repos, jobs }),
     setSettings: (s) => {
       settingsCache = s;
     },
     liveEngine: lazyEngine(),
-    chessCom: new ChessComClient(),
     book: explorer,
     human: explorer,
   };

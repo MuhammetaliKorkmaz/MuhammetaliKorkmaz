@@ -113,6 +113,30 @@ export class Board {
     return this.pieces(color).filter((p) => this.attacksFrom(p.square).includes(square));
   }
 
+  /** Taşı oynatılmış yeni tahta (kural denetlemez; hedefteki taş alınır). */
+  moved(from: string, to: string): Board {
+    const next = new Board('8/8/8/8/8/8/8/8');
+    this.grid.forEach((p, s) => s !== from && next.grid.set(s, p));
+    const piece = this.grid.get(from);
+    if (piece) next.grid.set(to, { ...piece, square: to });
+    return next;
+  }
+
+  /**
+   * Karedeki taşı GERÇEKTEN alabilecek taşlar: attackersOf'tan farkı, şaha açmazda olan taşları
+   * (alırsa kendi şahını açar) ve korunan bir taşa giden şahı saymamasıdır.
+   */
+  capturersOf(square: string, color: Color): BoardPiece[] {
+    const enemy: Color = color === 'w' ? 'b' : 'w';
+    const king = this.king(color);
+    const checkers = new Set(king ? this.attackersOf(king.square, enemy).map((p) => p.square) : []);
+    return this.attackersOf(square, color).filter((p) => {
+      const next = this.moved(p.square, square);
+      if (p.type === 'k') return next.attackersOf(square, enemy).length === 0;
+      return !king || next.attackersOf(king.square, enemy).every((c) => checkers.has(c.square));
+    });
+  }
+
   materialFor(color: Color): number {
     return this.pieces(color)
       .filter((p) => p.type !== 'k')

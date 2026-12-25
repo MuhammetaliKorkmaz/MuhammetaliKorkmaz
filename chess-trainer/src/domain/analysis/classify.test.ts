@@ -1,4 +1,4 @@
-import { classifyMove, isBrilliant } from './classify';
+import { CLASSIFIER_VERSION, classifyMove, isBrilliant, reclassify } from './classify';
 import { isSacrifice } from '../motifs/motifs';
 import type { PositionAnalysis } from '../types';
 
@@ -13,6 +13,33 @@ describe('parlak hamle (!!)', () => {
     expect(isSacrifice(ITALIAN, 'e1g1')).toBe(false);
     // Piyon gambiti: 2.d4 exd4 sonrası 3.c3 (piyon feda) sayılmaz
     expect(isSacrifice('rnbqkbnr/pppp1ppp/8/8/3pP3/8/PPP2PPP/RNBQKBNR w KQkq - 0 3', 'c2c3')).toBe(false);
+  });
+
+  it('alacak taş açmazdaysa feda değildir', () => {
+    // Kullanıcının oyunu, 19...Bc5: e3 fili e6 vezirince şaha bağlı, c5'i alamaz
+    const absolute = 'r3kb1r/pp4pp/4q3/3p4/8/P3B1P1/2P2P1P/R2QK2R b KQkq - 1 19';
+    expect(isSacrifice(absolute, 'f8c5')).toBe(false);
+    expect(classifyMove({ uci: 'f8c5', before: pa(absolute, 0, 'f8c5'), winPercentLoss: 0, fenBefore: absolute })).toBe('best');
+    // Aynı hamle açmaz yokken gerçekten taş verir
+    expect(isSacrifice(absolute.replace('4q3', '6q1'), 'f8c5')).toBe(true);
+    // Vezire açmaz: d4 fili c5'i alırsa arkasındaki d1 veziri düşer
+    expect(isSacrifice('3r2k1/4b3/8/8/3B4/8/5PPP/3Q2K1 b - - 0 1', 'e7c5')).toBe(false);
+  });
+
+  it('eşit değişim ve hemen geri alınan taş feda değildir; kalite fedasıdır', () => {
+    // Kale d5'e gelir: alan at, c4 piyonuyla geri alınır (5'e 3)
+    expect(isSacrifice('4k3/8/5n2/8/2P5/8/8/3RK3 w - - 0 1', 'd1d5')).toBe(true);
+    // Vezir teklifi, arkasındaki vezirle geri alınır
+    expect(isSacrifice('3qk3/8/8/8/8/8/3Q4/3RK3 w - - 0 1', 'd2d5')).toBe(false);
+  });
+
+  it('kayıtlı analiz motor çalıştırılmadan yeniden sınıflandırılır', () => {
+    const fen = 'r3kb1r/pp4pp/4q3/3p4/8/P3B1P1/2P2P1P/R2QK2R b KQkq - 1 19';
+    const before = pa(fen, 0, 'f8c5');
+    const move = { ply: 38, color: 'b' as const, san: 'Bc5', uci: 'f8c5', fenBefore: fen, fenAfter: fen, before, after: before, winPercentLoss: 0, classification: 'brilliant' as const };
+    const next = reclassify({ gameId: 'g', depth: 14, moves: [move], accuracy: { w: 0, b: 100 }, createdAt: 0 });
+    expect(next.moves[0]!.classification).toBe('best');
+    expect(next.rules).toBe(CLASSIFIER_VERSION);
   });
 
   it('en iyi + feda + kaybettirmiyor → parlak', () => {

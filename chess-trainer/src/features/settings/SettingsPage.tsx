@@ -107,7 +107,7 @@ function ProfilesSection() {
                   <input
                     defaultValue={p.chessComUsername}
                     placeholder="kullanıcı adı" aria-label={`${p.name} için Chess.com kullanıcı adı`}
-                    onBlur={(e) => void services.repos.profiles.put({ ...p, chessComUsername: e.target.value.trim() || undefined })}
+                    onBlur={(e) => void services.repos.profiles.update(p.id, { chessComUsername: e.target.value.trim() || undefined })}
                   />
                 </td>
                 <td className="muted small">{p.lastSyncAt ? new Date(p.lastSyncAt).toLocaleString('tr-TR') : 'henüz yok'}</td>
@@ -140,6 +140,10 @@ function AnalysisSection() {
   return (
     <section className="stack" style={{ borderTop: '2px solid var(--text)', paddingTop: 14 }}>
       <h2>Analiz</h2>
+      <label className="row">
+        <input type="checkbox" checked={settings.autoSync} onChange={(e) => void updateSettings({ autoSync: e.target.checked })} />
+        Yeni Chess.com oyunlarımı kendiliğinden getir ve analiz et
+      </label>
       <div className="row">
         <label className="field">
           Motor derinliği ({settings.analysisDepth})

@@ -43,6 +43,21 @@ export const GREAT = { minGap: 20, minWinAfter: 35 } as const;
 /** Kaçırılan fırsat: en iyi hamle en az bu kadar materyal (piyon) kazandırıyordu ve oynanan hamle kazandırmadı */
 export const MISS = { minGain: 2 } as const;
 
+/**
+ * Sınıflandırma kuralları değişince artır: kayıtlı analizler motor çalıştırılmadan yeniden sınıflandırılır.
+ * 2: açmazdaki taşın alamayacağı taş "feda" sayılmaz.
+ */
+export const CLASSIFIER_VERSION = 2;
+
+/** Kayıtlı motor verisinden sınıfları güncel kurallarla yeniden hesaplar. */
+export function reclassify(a: GameAnalysis): GameAnalysis {
+  return {
+    ...a,
+    rules: CLASSIFIER_VERSION,
+    moves: a.moves.map((m) => ({ ...m, classification: classifyMove({ ...m, inBook: m.classification === 'book' }) })),
+  };
+}
+
 export function classifyMove(params: {
   uci: string;
   before: PositionAnalysis;

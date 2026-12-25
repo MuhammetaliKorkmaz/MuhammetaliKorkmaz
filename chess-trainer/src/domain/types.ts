@@ -34,6 +34,8 @@ export interface Profile {
   id: string;
   name: string;
   chessComUsername?: string;
+  /** Bu andan sonra oynanan oyunlar kendiliğinden analiz edilir */
+  autoAnalyzeSince?: number;
   /** Senkronize edilmiş (tamamlanmış) aylık arşiv URL'leri. */
   syncedArchives: string[];
   lastSyncAt?: number;
@@ -102,6 +104,8 @@ export interface GameAnalysis {
   moves: MoveAnalysis[];
   /** Taraf başına isabet (0-100) */
   accuracy: { w: number; b: number };
+  /** Hamleleri sınıflandıran kuralların sürümü (classify.ts → CLASSIFIER_VERSION) */
+  rules?: number;
   createdAt: number;
 }
 
@@ -150,10 +154,13 @@ export interface Settings {
   openingPlyLimit: number;
   lichessToken?: string;
   activeProfileId?: string;
+  /** Yeni Chess.com oyunlarını kendiliğinden getir ve analiz et */
+  autoSync: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   analysisDepth: 14,
   multiPv: 3,
   openingPlyLimit: 24,
+  autoSync: true,
 };

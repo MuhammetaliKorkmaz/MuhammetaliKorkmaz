@@ -3,7 +3,7 @@
  */
 import type { Color, GameRecord, GameResult, Profile, TimeClass, UserOutcome } from '@/domain/types';
 import { parsePgn } from '@/domain/chess/notation';
-import { archivesToFetch, mapChessComGame, type ChessComClient } from '@/services/chesscom/ChessComClient';
+import { archivesToFetch, chessComGameId, mapChessComGame, type ChessComClient } from '@/services/chesscom/ChessComClient';
 import type { Repositories } from '@/storage/repositories';
 
 export interface SyncProgress {
@@ -13,32 +13,47 @@ export interface SyncProgress {
   added: number;
 }
 
+/** Ay bittikten sonra arşivin kesinleşmesi için beklenen süre: Chess.com verisi gecikmeli güncellenir. */
+const ARCHIVE_SETTLE_MS = 3 * 86_400_000;
+
+/** ".../games/2026/12" ayı kapanmış ve arşivi kesinleşmiş mi? */
+export function archiveIsFinal(url: string, now: number): boolean {
+  const m = /\/(\d{4})\/(\d{2})$/.exec(url);
+  return !!m && now > Date.UTC(Number(m[1]), Number(m[2]), 1) + ARCHIVE_SETTLE_MS;
+}
+
 /**
  * Chess.com senkronu: arşiv listesi alınır, yeni aylar + içinde bulunulan ay SIRAYLA indirilir.
  * Tamamlanmış aylar profile işlenir ve bir daha indirilmez.
  */
 export async function syncChessCom(
   profile: Profile,
-  deps: { client: ChessComClient; repos: Repositories },
+  deps: { client: Pick<ChessComClient, 'archives' | 'archiveGames'>; repos: Repositories; now?: () => number },
   onProgress?: (p: SyncProgress) => void,
 ): Promise<{ added: number }> {
   const username = profile.chessComUsername?.trim();
   if (!username) throw new Error('Bu profil için Chess.com kullanıcı adı girilmemiş.');
-  const all = await deps.client.archives(username);
-  const todo = archivesToFetch(all, profile.syncedArchives);
-  const last = all[all.length - 1];
+  const now = deps.now ?? Date.now;
+  const todo = archivesToFetch(await deps.client.archives(username), profile.syncedArchives);
+  const known = await deps.repos.games.ids(profile.id);
   let added = 0;
   const synced = new Set(profile.syncedArchives);
   for (let i = 0; i < todo.length; i++) {
     const url = todo[i]!;
     const raw = await deps.client.archiveGames(url);
-    const games = raw.map((g) => mapChessComGame(g, profile.id, username)).filter((g): g is GameRecord => !!g);
+    const games = raw
+      .filter((g) => !known.has(chessComGameId(profile.id, g)))
+      .map((g) => mapChessComGame(g, profile.id, username))
+      .filter((g): g is GameRecord => !!g);
+    // İndirme sürerken oyuncu silindiyse ya da kullanıcı adı değiştiyse eski adın oyunlarını yazma
+    if ((await deps.repos.profiles.get(profile.id))?.chessComUsername !== profile.chessComUsername) return { added };
     added += await deps.repos.games.upsertMany(games);
-    if (url !== last) synced.add(url); // son ay henüz bitmedi; bir dahaki senkronda yine bakılacak
+    if (archiveIsFinal(url, now())) synced.add(url);
     onProgress?.({ archive: url, index: i + 1, total: todo.length, added });
     // Her aydan sonra ilerlemeyi kaydet: yarıda kesilirse kaldığı yerden devam eder.
-    await deps.repos.profiles.put({ ...profile, syncedArchives: [...synced], lastSyncAt: Date.now() });
+    await deps.repos.profiles.update(profile.id, { syncedArchives: [...synced] });
   }
+  await deps.repos.profiles.update(profile.id, { lastSyncAt: now() });
   return { added };
 }
 

@@ -17,6 +17,8 @@ export function createRepositories(database: ChessTrainerDb = db) {
       list: () => database.profiles.orderBy('id').toArray(),
       get: (id: string) => database.profiles.get(id),
       put: (p: Profile) => database.profiles.put(p),
+      /** Yalnız verilen alanları değiştirir; silinmiş oyuncuyu geri getirmez. */
+      update: (id: string, changes: Partial<Profile>) => database.profiles.update(id, changes),
       async remove(id: string) {
         await database.transaction('rw', [database.profiles, database.games, database.cards, database.analyses, database.deviations, database.studyLines, database.memories, database.traces], async () => {
           const gameIds = await database.games.where('profileId').equals(id).primaryKeys();
@@ -33,6 +35,7 @@ export function createRepositories(database: ChessTrainerDb = db) {
       byProfile: (profileId: string) =>
         database.games.where('[profileId+playedAt]').between([profileId, -Infinity], [profileId, Infinity]).reverse().toArray(),
       get: (id: string) => database.games.get(id),
+      ids: async (profileId: string) => new Set(await database.games.where('profileId').equals(profileId).primaryKeys()),
       /** Yeni oyunları ekler, var olanların analiz bilgisini korur. Eklenen sayıyı döner. */
       async upsertMany(games: GameRecord[]): Promise<number> {
         const existing = new Set(await database.games.where('id').anyOf(games.map((g) => g.id)).primaryKeys());
@@ -51,6 +54,7 @@ export function createRepositories(database: ChessTrainerDb = db) {
     },
 
     analyses: {
+      ids: () => database.analyses.toCollection().primaryKeys(),
       get: (gameId: string) => database.analyses.get(gameId),
       put: (a: GameAnalysis) => database.analyses.put(a),
       byGameIds: async (ids: string[]) => {
@@ -76,6 +80,10 @@ export function createRepositories(database: ChessTrainerDb = db) {
         const fresh = cards.filter((c) => !existing.has(c.id));
         await database.cards.bulkPut(fresh);
         return fresh.length;
+      },
+      /** Aynı oyundan gelen var olan kartların yalnız açıklamasını yeniler; tekrar geçmişine dokunmaz. */
+      async refreshExplanations(cards: TrainingCard[]) {
+        for (const c of cards) await database.cards.where('id').equals(c.id).and((x) => x.gameId === c.gameId).modify({ explanation: c.explanation });
       },
       remove: (id: string) => database.cards.delete(id),
     },

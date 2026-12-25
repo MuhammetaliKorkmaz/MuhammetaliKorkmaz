@@ -5,14 +5,16 @@ Senin ve kardeşinin bilgisayarında çalışır; tüm veriler o bilgisayarda ka
 
 ## Ne yapar?
 
-- **Oyunları otomatik getirir.** Chess.com kullanıcı adını gir, "Chess.com oyunlarını getir"e bas. Aylık arşivler
+- **Oyunları otomatik getirir.** Chess.com kullanıcı adını gir; uygulama açılınca, açık kaldıkça 10 dakikada bir ve
+  pencereye dönünce yeni maçlarını kendisi çekip analiz eder (Ayarlar → Analiz'den kapatılır; ilk seferde yalnız son 10 oyun
+  analiz edilir). Aylık arşivler
   sırayla ve beklemeli indirilir. Bitmiş aylar bir daha indirilmez, sadece içinde bulunulan ay yeniden kontrol edilir.
   İstersen PGN de yapıştırabilirsin.
 - **Stockfish ile analiz eder.** Her hamle için en iyi 3 varyant (MultiPV), değerlendirme ve sınıflandırma:
   parlak, harika, en iyi, mükemmel, iyi, kitap, kusurlu, hata, kaçırılan fırsat, büyük hata.
   Oynanan taşın köşesinde sekiz köşeli bir rozet olarak görünür. Her iki taraf için isabet yüzdesi de hesaplanır.
   *Parlak hamle:* en iyi (veya ona çok yakın) olup en az bir hafif taş feda eden ve pozisyonu kaybettirmeyen hamle
-  (piyon gambitleri ve zaten tamamen kazanılmış pozisyonlardaki fedalar sayılmaz; eşikler `classify.ts` → `BRILLIANT`).
+  (alacak taş açmazdaysa ya da taş hemen geri alınıyorsa feda değildir; piyon gambitleri ve zaten tamamen kazanılmış pozisyonlardaki fedalar sayılmaz; eşikler `classify.ts` → `BRILLIANT`).
   *Harika:* en iyi hamle tek iyi hamleyse (ikinci aday en az %20 kötü; taş alma ve şah kaçışları hariç).
   *Kaçırılan fırsat:* en iyi hamle en az 2 piyon değerinde materyal kazandırıyordu ve oynanan hamle bunu kaçırdı.
   İnceleme ekranında iki oyuncu için sınıf başına hamle sayıları tablo olarak görünür.
@@ -86,7 +88,7 @@ Otomatik güncelleme için bilgisayarda [Git](https://git-scm.com) kurulu olmal�
 ## İlk kullanım
 
 1. **Ayarlar → Oyuncular:** kendin ve kardeşin için birer oyuncu ekle, Chess.com kullanıcı adlarını gir.
-2. **Oyunlar:** "Chess.com oyunlarını getir" → "Listedeki 10 oyunu analiz et". Analiz arka planda sürer,
+2. **Oyunlar:** maçların kendiliğinden gelir; daha eskiler için "10 oyunu analiz et"e bas. Analiz arka planda sürer,
    sayfalar arasında gezinebilirsin.
 3. Bir oyuna tıkla: hamleler arasında ◀ ▶ (veya klavye okları) ile gez. Kırmızı hamlelerine tıkla ve "neden"ini oku.
    Tahtada farklı bir hamle oynayarak "ya şunu oynasaydım?" sorusunu dene.
