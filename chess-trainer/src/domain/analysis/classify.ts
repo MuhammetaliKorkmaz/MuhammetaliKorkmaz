@@ -107,7 +107,7 @@ export function isError(c: MoveClass): boolean {
   return c === 'inaccuracy' || c === 'mistake' || c === 'miss' || c === 'blunder';
 }
 
-/** Hamle listesi ve özetlerde gösterilecek sınıf sırası (chess.com incelemesiyle aynı sıra) */
+/** Hamle listesi ve özetlerde gösterilecek sınıf sırası (en iyiden en kötüye) */
 export const CLASS_ORDER: MoveClass[] = ['brilliant', 'great', 'best', 'excellent', 'good', 'book', 'inaccuracy', 'mistake', 'miss', 'blunder'];
 
 /** Oyun isabeti: hamle isabetlerinin ortalaması (taraf başına). */
@@ -124,9 +124,9 @@ export function gameAccuracy(moves: MoveAnalysis[]): GameAnalysis['accuracy'] {
 export const CLASS_SYMBOL: Record<MoveClass, string> = {
   brilliant: '!!',
   great: '!',
-  book: '📖',
+  book: '=',
   best: '★',
-  excellent: '👍',
+  excellent: '+',
   good: '✓',
   inaccuracy: '?!',
   mistake: '?',

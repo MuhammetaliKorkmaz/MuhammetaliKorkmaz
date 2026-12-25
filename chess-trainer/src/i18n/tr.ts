@@ -46,7 +46,7 @@ export const OUTCOME_LABEL: Record<UserOutcome, string> = {
   win: 'Galibiyet',
   loss: 'Yenilgi',
   draw: 'Beraberlik',
-  unknown: '—',
+  unknown: 'Sonuç yok',
 };
 
 export const TIME_CLASS_LABEL: Record<TimeClass, string> = {

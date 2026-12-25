@@ -32,16 +32,15 @@ export function EvalGraph({ moves, current, userColor, onSelect }: { moves: Move
   };
 
   return (
-    <svg ref={ref} className="evalgraph" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" onClick={(e) => pick(e.clientX)}>
-      <rect x="0" y="0" width={W} height={H / 2} fill="rgba(76,195,138,0.05)" />
-      <path d={area} fill="rgba(231,233,238,0.16)" />
-      <path d={line} fill="none" stroke="rgba(231,233,238,0.75)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
-      <line x1="0" x2={W} y1={H / 2} y2={H / 2} stroke="rgba(255,255,255,0.12)" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
-      <line x1={x(current)} x2={x(current)} y1="0" y2={H} style={{ stroke: 'var(--accent)' }} strokeWidth="2" vectorEffect="non-scaling-stroke" />
+    <svg ref={ref} className="evalgraph" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label="Oyun boyunca değerlendirme" onClick={(e) => pick(e.clientX)}>
+      <path d={area} style={{ fill: 'var(--action-soft)' }} />
+      <path d={line} fill="none" style={{ stroke: 'var(--action)' }} strokeWidth="2" vectorEffect="non-scaling-stroke" />
+      <line x1="0" x2={W} y1={H / 2} y2={H / 2} style={{ stroke: 'var(--line-strong)' }} vectorEffect="non-scaling-stroke" />
+      <line x1={x(current)} x2={x(current)} y1="0" y2={H} style={{ stroke: 'var(--text)' }} strokeWidth="2" vectorEffect="non-scaling-stroke" />
       {errors.map((m) => (
-        <circle key={m.ply} cx={x(m.ply)} cy={y(values[m.ply]!)} r="3.5" style={{ fill: `var(--${m.classification})` }} stroke="#0e1014" strokeWidth="1" vectorEffect="non-scaling-stroke">
+        <line key={m.ply} x1={x(m.ply)} x2={x(m.ply)} y1={y(values[m.ply]!) - 5} y2={y(values[m.ply]!) + 5} style={{ stroke: `var(--${m.classification})` }} strokeWidth="6" vectorEffect="non-scaling-stroke">
           <title>{m.san}</title>
-        </circle>
+        </line>
       ))}
     </svg>
   );

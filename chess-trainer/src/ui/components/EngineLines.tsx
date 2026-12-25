@@ -13,16 +13,15 @@ interface Props {
 
 /** Motor adayları. Üzerine gelince varyant tahtada numaralı oklarla önizlenir. */
 export function EngineLines({ analysis, onPick, onHover, maxMoves = 8 }: Props) {
-  if (!analysis) return <div className="muted small" style={{ padding: '6px 10px' }}>Motor düşünüyor…</div>;
-  if (analysis.lines.length === 0 || !analysis.lines[0]!.pv.length) return <div className="muted small" style={{ padding: '6px 10px' }}>Oyun bitti.</div>;
+  if (!analysis) return <p className="muted small section">Motor hesaplıyor…</p>;
+  if (!analysis.lines[0]?.pv.length) return <p className="muted small section">Oyun bitti; oynanacak hamle yok.</p>;
   return (
     <div onMouseLeave={() => onHover?.(null)}>
-      {analysis.lines.map((l, i) => (
-        <div key={l.rank} className="line" onClick={() => onPick?.(l.pv)} onMouseEnter={() => onHover?.(l.pv)} title="Üzerine gel: tahtada önizle · Tıkla: dene">
-          <span className="rank">{i + 1}</span>
-          <span className="score">{formatScore(l.score)}</span>
-          <span className="moves">{formatLine(analysis.fen, pvToSan(analysis.fen, l.pv.slice(0, maxMoves)))}</span>
-        </div>
+      {analysis.lines.map((l) => (
+        <button key={l.rank} className="line-btn" onClick={() => onPick?.(l.pv)} onMouseEnter={() => onHover?.(l.pv)} onFocus={() => onHover?.(l.pv)} onBlur={() => onHover?.(null)} title="Üzerine gel: tahtada önizle. Tıkla: dene.">
+          <b>{formatScore(l.score)}</b>
+          <span>{formatLine(analysis.fen, pvToSan(analysis.fen, l.pv.slice(0, maxMoves)))}</span>
+        </button>
       ))}
     </div>
   );

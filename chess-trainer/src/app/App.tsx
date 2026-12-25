@@ -1,77 +1,75 @@
-import { HashRouter, NavLink, Navigate, Route, Routes } from 'react-router-dom';
+import { HashRouter, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { AppProvider, useApp, useJobs } from './AppContext';
+import { HomePage } from '@/features/home/HomePage';
 import { GamesPage } from '@/features/games/GamesPage';
 import { ReviewPage } from '@/features/review/ReviewPage';
 import { OpeningsPage } from '@/features/openings/OpeningsPage';
+import { StudyPage } from '@/features/study/StudyPage';
 import { TrainingPage } from '@/features/training/TrainingPage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
 import { Icon, type IconName } from '@/ui/components/Icon';
-import { Avatar, Progress } from '@/ui/components/Explanation';
+import { Karo } from '@/ui/components/Karo';
+import { Progress } from '@/ui/components/Common';
+import { ErrorBoundary, LoadingState } from '@/ui/components/States';
 
-function NavItem({ to, icon, label, count }: { to: string; icon: IconName; label: string; count?: number }) {
+function RailItem({ to, icon, label, count }: { to: string; icon: IconName; label: string; count?: number }) {
   return (
-    <NavLink to={to} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
-      <Icon name={icon} />
-      <span className="label">{label}</span>
-      {!!count && <span className="count label">{count}</span>}
+    <NavLink to={to} end={to === '/'} className={({ isActive }) => `rail-item ${isActive ? 'active' : ''}`}>
+      <Icon name={icon} size={23} />
+      <span>{label}</span>
+      {!!count && <span className="rail-count" aria-label={`${count} bekleyen`}>{count > 99 ? '99+' : count}</span>}
     </NavLink>
   );
 }
 
-function JobStatus() {
-  const { services } = useApp();
-  const jobs = useJobs();
-  if (!jobs.running) return null;
-  const { done, total } = jobs.running.progress;
-  return (
-    <div className="job-status" title="Arka planda oyun analizi">
-      <span className="label">Analiz: {done}/{total} · kuyrukta {jobs.queued.length}</span>
-      <Progress value={done} total={total} />
-      <button className="ghost sm label" onClick={() => services.jobs.cancelAll()}>Durdur</button>
-    </div>
-  );
-}
-
-function Sidebar() {
+function Rail() {
   const { services, profiles, profile, setActiveProfile } = useApp();
-  const due = useLiveQuery(
-    async () => (profile ? (await services.repos.cards.due(profile.id, Date.now())).length : 0),
-    [profile?.id],
-  );
+  const jobs = useJobs();
+  const cards = useLiveQuery(async () => (profile ? (await services.repos.cards.due(profile.id, Date.now())).length : 0), [profile?.id]);
   return (
-    <aside className="sidebar">
-      <div className="brand">
-        <div className="brand-logo">♞</div>
-        <span>Satranç Antrenörü</span>
-      </div>
-      <NavItem to="/games" icon="games" label="Oyunlarım" />
-      <NavItem to="/openings" icon="openings" label="Açılışlar" />
-      <NavItem to="/training" icon="training" label="Antrenman" count={due} />
-      <NavItem to="/settings" icon="settings" label="Ayarlar" />
-      <div className="sidebar-bottom">
-        <JobStatus />
-        {profiles.length > 0 && (
-          <div className="profile-switch">
-            <span className="eyebrow label" style={{ padding: '0 8px' }}>Oyuncu</span>
-            {profiles.map((p) => (
-              <button key={p.id} className={`profile-chip ${p.id === profile?.id ? 'active' : ''}`} onClick={() => void setActiveProfile(p.id)} title={p.name}>
-                <Avatar name={p.name} />
-                <span className="label">{p.name}</span>
-              </button>
-            ))}
+    <nav className="rail" aria-label="Ana menü">
+      <span className="rail-mark"><Karo level={4} size={44} label="Satranç Antrenörü" /></span>
+      <RailItem to="/" icon="wall" label="Pano" />
+      <RailItem to="/openings" icon="openings" label="Açılışlar" />
+      <RailItem to="/games" icon="board" label="Oyunlar" />
+      <RailItem to="/training" icon="training" label="Antrenman" count={cards} />
+      <RailItem to="/settings" icon="settings" label="Ayarlar" />
+      <div className="rail-foot">
+        {jobs.running && (
+          <div className="rail-job" role="status">
+            Analiz {jobs.running.progress.done}/{jobs.running.progress.total}{jobs.queued.length > 0 && `, sırada ${jobs.queued.length}`}
+            <Progress value={jobs.running.progress.done} total={jobs.running.progress.total} />
+            <button onClick={() => services.jobs.cancelAll()}>Durdur</button>
           </div>
         )}
+        {profiles.map((p) => (
+          <button key={p.id} className="player-btn" aria-pressed={p.id === profile?.id} title={`Oyuncu: ${p.name}`} onClick={() => void setActiveProfile(p.id)}>{p.name}</button>
+        ))}
       </div>
-    </aside>
+    </nav>
   );
 }
 
-function RequireProfile({ children }: { children: React.ReactNode }) {
+function Screens() {
   const { profile, loaded } = useApp();
-  if (!loaded) return null;
-  if (!profile) return <Navigate to="/settings" replace />;
-  return <>{children}</>;
+  const { pathname } = useLocation();
+  if (!loaded) return <LoadingState what="Veriler okunuyor" />;
+  if (!profile && pathname !== '/settings') return <Navigate to="/settings" replace />;
+  return (
+    <ErrorBoundary key={pathname}>
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/openings" element={<OpeningsPage />} />
+        <Route path="/study" element={<StudyPage />} />
+        <Route path="/games" element={<GamesPage />} />
+        <Route path="/games/:id" element={<ReviewPage />} />
+        <Route path="/training" element={<TrainingPage />} />
+        <Route path="/settings" element={<SettingsPage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </ErrorBoundary>
+  );
 }
 
 export function App() {
@@ -79,17 +77,8 @@ export function App() {
     <AppProvider>
       <HashRouter>
         <div className="shell">
-          <Sidebar />
-          <main className="main">
-            <Routes>
-              <Route path="/" element={<Navigate to="/games" replace />} />
-              <Route path="/games" element={<RequireProfile><GamesPage /></RequireProfile>} />
-              <Route path="/games/:id" element={<RequireProfile><ReviewPage /></RequireProfile>} />
-              <Route path="/openings" element={<RequireProfile><OpeningsPage /></RequireProfile>} />
-              <Route path="/training" element={<RequireProfile><TrainingPage /></RequireProfile>} />
-              <Route path="/settings" element={<SettingsPage />} />
-            </Routes>
-          </main>
+          <Rail />
+          <main className="main"><Screens /></main>
         </div>
       </HashRouter>
     </AppProvider>

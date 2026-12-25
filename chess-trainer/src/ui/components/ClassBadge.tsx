@@ -1,47 +1,31 @@
-/**
- * Hamle sınıfı simgesi (chess.com incelemesine benzer renk ve semboller, kendi çizimimiz).
- * Tahtadaki rozet, hamle listesi, açıklama paneli ve özet tablosunda aynı bileşen kullanılır.
- */
+/** Hamle sınıfı rozeti: sekiz köşeli yıldız içinde standart satranç işareti (!!, !, ?!, ?, ??) veya küçük bir şekil. */
 import type { MoveClass } from '@/domain/types';
 import { CLASS_LABEL } from '@/i18n/tr';
+import { STAR_POINTS } from './Karo';
 
-const TEXT: Partial<Record<MoveClass, string>> = {
-  brilliant: '!!',
-  great: '!',
-  inaccuracy: '?!',
-  mistake: '?',
-  blunder: '??',
+const TEXT: Partial<Record<MoveClass, string>> = { brilliant: '!!', great: '!', inaccuracy: '?!', mistake: '?', blunder: '??' };
+/** 24x24, kare uçlu çizgiler */
+const SHAPE: Partial<Record<MoveClass, string>> = {
+  best: 'M12 4 L20 12 L12 20 L4 12 Z',
+  excellent: 'M12 5 L19 12 L12 19 L5 12 Z',
+  good: 'M5 12.5 L10 17.5 L19 7',
+  book: 'M5 5 H19 V19 H5 Z M12 5 V19',
+  miss: 'M6 6 L18 18 M18 6 L6 18',
 };
 
-const PATHS: Partial<Record<MoveClass, string>> = {
-  best: 'M12 3.2l2.7 5.5 6 .9-4.35 4.25 1.03 6-5.38-2.83-5.38 2.83 1.03-6L3.3 9.6l6-.9z',
-  excellent: 'M7.5 10.5v9H4.5v-9zM9.5 19.5h7.3c.9 0 1.6-.6 1.8-1.4l1.3-5.3c.3-1.1-.6-2.3-1.8-2.3h-4.4l.7-3.4c.2-1-.6-2-1.6-2-.5 0-.9.3-1.1.7L9.5 10.5z',
-  good: 'M5 12.5l4.5 4.5L19 7.5',
-  book: 'M5 4.5h5.5c1.1 0 1.5.6 1.5 1.5v13c0-.9-.6-1.5-1.5-1.5H5zM19 4.5h-5.5c-1.1 0-1.5.6-1.5 1.5v13c0-.9.6-1.5 1.5-1.5H19z',
-  miss: 'M7 7l10 10M17 7L7 17',
-};
-
-const FILLED: MoveClass[] = ['best', 'excellent', 'book'];
-
-/** size: piksel ya da 'fill' (kapsayıcıyı doldurur; yazı boyutu tahtanın kare boyutundan hesaplanır) */
-export function ClassBadge({ cls, size = 20, className = '' }: { cls: MoveClass; size?: number | 'fill'; className?: string }) {
+/** size: piksel ya da 'fill' (kapsayıcıyı doldurur; yazı boyutu tahtanın kare boyutundan gelir) */
+export function ClassBadge({ cls, size = 20 }: { cls: MoveClass; size?: number | 'fill' }) {
   const text = TEXT[cls];
-  const path = PATHS[cls];
+  const scale = text && text.length > 1 ? 0.44 : 0.56;
+  const box = size === 'fill' ? { width: '100%', height: '100%', fontSize: `calc(var(--sq) * ${scale * 0.45})` } : { width: size, height: size, fontSize: size * scale };
   return (
-    <span
-      className={`cls-badge ${cls} ${className}`}
-      style={
-        size === 'fill'
-          ? { width: '100%', height: '100%', fontSize: `calc(var(--sq-size) * ${text && text.length > 1 ? 0.2 : 0.26})` }
-          : { width: size, height: size, fontSize: size * (text && text.length > 1 ? 0.46 : 0.58) }
-      }
-      title={CLASS_LABEL[cls]}
-    >
-      {text ?? (
-        <svg viewBox="0 0 24 24" width="66%" height="66%" fill={FILLED.includes(cls) ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={FILLED.includes(cls) ? 0.6 : 3} strokeLinecap="round" strokeLinejoin="round">
-          <path d={path} />
-        </svg>
-      )}
+    <span className={`cls-badge c-${cls}`} style={box} role="img" aria-label={CLASS_LABEL[cls]} title={CLASS_LABEL[cls]}>
+      <svg className="star" viewBox="0 0 100 100" aria-hidden><polygon points={STAR_POINTS} /></svg>
+      <span className="glyph">
+        {text ?? (
+          <svg viewBox="0 0 24 24" width="1em" height="1em" fill={cls === 'best' ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={3} aria-hidden><path d={SHAPE[cls]} /></svg>
+        )}
+      </span>
     </span>
   );
 }

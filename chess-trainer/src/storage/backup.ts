@@ -14,6 +14,9 @@ export interface BackupFile {
   analyses: unknown[];
   cards: unknown[];
   deviations: unknown[];
+  /** Açılış çalışması; eski yedeklerde bulunmaz */
+  studyLines?: unknown[];
+  memories?: unknown[];
 }
 
 export async function exportBackup(database: ChessTrainerDb = db): Promise<BackupFile> {
@@ -26,17 +29,21 @@ export async function exportBackup(database: ChessTrainerDb = db): Promise<Backu
     analyses: await database.analyses.toArray(),
     cards: await database.cards.toArray(),
     deviations: await database.deviations.toArray(),
+    studyLines: await database.studyLines.toArray(),
+    memories: await database.memories.toArray(),
   };
 }
 
 /** Yedeği mevcut verinin üzerine birleştirir (aynı kimlikli kayıtlar güncellenir). */
 export async function importBackup(data: BackupFile, database: ChessTrainerDb = db): Promise<void> {
-  if (data.app !== 'chess-trainer') throw new Error('Bu dosya bir Satranç Antrenörü yedeği değil.');
-  await database.transaction('rw', [database.profiles, database.games, database.analyses, database.cards, database.deviations], async () => {
+  if (data.app !== 'chess-trainer') throw new Error('Bu dosya bu uygulamanın yedeği değil.');
+  await database.transaction('rw', [database.profiles, database.games, database.analyses, database.cards, database.deviations, database.studyLines, database.memories], async () => {
     await database.profiles.bulkPut(data.profiles as never[]);
     await database.games.bulkPut(data.games as never[]);
     await database.analyses.bulkPut(data.analyses as never[]);
     await database.cards.bulkPut(data.cards as never[]);
     await database.deviations.bulkPut(data.deviations as never[]);
+    await database.studyLines.bulkPut((data.studyLines ?? []) as never[]);
+    await database.memories.bulkPut((data.memories ?? []) as never[]);
   });
 }

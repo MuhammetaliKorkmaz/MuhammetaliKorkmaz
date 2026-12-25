@@ -17,4 +17,8 @@ Kişisel satranç çalışma uygulaması (React + TypeScript + Vite). Arayüz ve
 - Dexie şeması değişirse `storage/db.ts` içinde `version()` artır.
 - Port 5180 sabit kalmalı (IndexedDB verisi origin'e bağlı).
 - Başlatıcı: `Baslat.bat`/`baslat.sh` → `scripts/launch.mjs` (fetch, yönetilen dosyaları geri al, kullanıcı değişikliklerini stash, ff-merge/reset, stash pop; gerekirse npm ci, eski sunucuyu kapat, derle, uygulama penceresinde aç).
+- Tasarım (bkz. `docs/TASARIM.md`): renk/ölçü yalnız `src/design/tokens.ts`'te; bileşende sabit renk yazma. Emoji ikon,
+  rastgele gradyan, yüzen yuvarlak kart yok. Ses `src/audio/kit.ts`, tahta `src/ui/board/`.
+- Ustalık formülü `domain/openings/mastery.ts` başında belgeli; değişirse belge ve testler birlikte değişsin.
+- `src/data/openings.json` üretilir (`npm run openings`), elle düzenleme. Hangi devamın "ana" olduğu `src/data/mainLines.ts`.
 - Domain mantığına eklenen her şey için `*.test.ts` yaz.

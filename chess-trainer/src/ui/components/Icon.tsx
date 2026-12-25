@@ -1,38 +1,34 @@
-/** Küçük, bağımlılıksız simge seti (24x24, çizgi). */
-const PATHS: Record<string, string> = {
-  games: 'M4 5h16M4 12h16M4 19h10',
-  openings: 'M12 3v18M12 8l-6 4M12 8l6 4M6 12v5M18 12v5',
-  training: 'M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z',
-  settings: 'M12 15.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM19.4 13a7.6 7.6 0 000-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 00-1.7-1L15 3.5h-4l-.4 2.5a7.4 7.4 0 00-1.7 1l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 000 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 001.7 1l.4 2.5h4l.4-2.5a7.4 7.4 0 001.7-1l2.4 1 2-3.4z',
-  first: 'M6 5v14M18 6l-8 6 8 6z',
-  prev: 'M15 6l-6 6 6 6',
-  next: 'M9 6l6 6-6 6',
-  last: 'M18 5v14M6 6l8 6-8 6z',
-  flip: 'M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3',
-  sync: 'M4 12a8 8 0 0114-5.3L20 9M20 4v5h-5M20 12a8 8 0 01-14 5.3L4 15M4 20v-5h5',
-  upload: 'M12 16V4M7 9l5-5 5 5M4 20h16',
-  play: 'M7 5l12 7-12 7z',
-  back: 'M15 6l-6 6 6 6',
-  external: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
-  close: 'M6 6l12 12M18 6L6 18',
-  search: 'M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4',
-  book: 'M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM4 5v16',
-  bolt: 'M13 3L5 14h6l-1 7 8-11h-6z',
-  eye: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z',
-  target: 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 16a4 4 0 100-8 4 4 0 000 8z',
-  arrows: 'M5 19L19 5M19 5h-7M19 5v7',
-  lightbulb: 'M9 18h6M10 21h4M12 3a6 6 0 00-3.5 10.9V16h7v-2.1A6 6 0 0012 3z',
-  trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
-  download: 'M12 4v12M7 11l5 5 5-5M4 20h16',
-  volume: 'M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9a4 4 0 010 6M18 6.5a7.5 7.5 0 010 11',
-  mute: 'M4 9.5h3.5L12 5.5v13l-4.5-4H4zM16 9.5l5 5M21 9.5l-5 5',
-};
+/** Simge seti: 24x24, kare uçlu 2px çizgi; karo köşeleri gibi keskin birleşimler. */
+const PATHS = {
+  board: 'M4 4H20V20H4ZM12 4V20M4 12H20',
+  wall: 'M12 3L15 7H20V12L17 15M12 3L9 7H4V12L7 15M12 21L8 17V12L12 8L16 12V17Z',
+  openings: 'M12 21V13M12 13L5 6M12 13L19 6M5 6V3M5 6H2M19 6V3M19 6H22M12 13V3',
+  training: 'M4 12A8 8 0 1 0 12 4M12 4L8 1M12 4L8 7M12 8V12L15 14',
+  settings: 'M4 7H14M18 7H20M4 17H6M10 17H20M14 4V10H18V4ZM6 14V20H10V14Z',
+  first: 'M6 5V19M19 5L10 12L19 19',
+  prev: 'M15 5L8 12L15 19',
+  next: 'M9 5L16 12L9 19',
+  last: 'M18 5V19M5 5L14 12L5 19',
+  flip: 'M7 20V5M7 5L3 9M7 5L11 9M17 4V19M17 19L13 15M17 19L21 15',
+  sync: 'M20 11A8 8 0 0 0 6 6L4 8M4 4V8H8M4 13A8 8 0 0 0 18 18L20 16M20 20V16H16',
+  upload: 'M12 16V4M7 9L12 4L17 9M4 15V20H20V15',
+  external: 'M13 4H20V11M20 4L11 13M17 14V20H4V7H10',
+  close: 'M6 6L18 18M18 6L6 18',
+  search: 'M15 15L21 21M17 10.5A6.5 6.5 0 1 1 4 10.5A6.5 6.5 0 0 1 17 10.5Z',
+  book: 'M4 4H10L12 6L14 4H20V18H14L12 20L10 18H4ZM12 6V20',
+  play: 'M7 4L19 12L7 20Z',
+  hint: 'M12 3L20 11L12 19L4 11ZM12 8V12M12 14V15M9 22H15',
+  plus: 'M12 5V19M5 12H19',
+  check: 'M4 12.5L10 18.5L20 6.5',
+  volume: 'M4 9H8L13 5V19L8 15H4ZM16.5 9V15M20 7V17',
+  mute: 'M4 9H8L13 5V19L8 15H4ZM17 9.5L22 14.5M22 9.5L17 14.5',
+} as const;
 
 export type IconName = keyof typeof PATHS;
 
-export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
+export function Icon({ name, size = 19 }: { name: IconName; size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="square" strokeLinejoin="miter" aria-hidden style={{ flex: 'none' }}>
       <path d={PATHS[name]} />
     </svg>
   );

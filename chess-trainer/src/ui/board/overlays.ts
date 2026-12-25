@@ -5,16 +5,7 @@
 import type { Color } from '@/domain/types';
 import { moveInfluence, threatArrows } from '@/domain/chess/influence';
 import { parseUci } from '@/domain/chess/notation';
-import { addMark, type BoardArrow, type SquareMarks } from '@/ui/components/ChessBoard';
-
-export const ARROW = {
-  threat: 'rgba(201, 78, 72, 0.88)',
-  chance: 'rgba(227, 179, 61, 0.88)',
-  mine: 'rgba(98, 140, 204, 0.88)',
-  theirs: 'rgba(214, 140, 62, 0.88)',
-  played: 'rgba(201, 78, 72, 0.88)',
-  best: 'rgba(90, 158, 79, 0.9)',
-};
+import { addMark, type BoardArrow, type SquareMarks } from './types';
 
 /** Bir varyantı adım adım gösterir: oklar + hedef karelerde 1, 2, 3... numaraları. */
 export function lineSteps(pv: string[], steps = 4): { arrows: BoardArrow[]; marks: SquareMarks } {
@@ -23,15 +14,15 @@ export function lineSteps(pv: string[], steps = 4): { arrows: BoardArrow[]; mark
   pv.slice(0, steps).forEach((uci, i) => {
     const { from, to } = parseUci(uci);
     // Varyant sırası gelen tarafla başlar: çift adımlar onun, tek adımlar rakibin hamlesi
-    arrows.push({ from, to, color: i % 2 === 0 ? ARROW.mine : ARROW.theirs });
+    arrows.push({ from, to, kind: i % 2 === 0 ? 'mine' : 'theirs' });
     addMark(marks, to, { kind: 'step', label: String(i + 1) });
   });
   return { arrows, marks };
 }
 
-/** Asılı taşlara yönelik tehditler: kendi taşına (kırmızı) ve rakibin taşına (sarı = fırsat). */
+/** Asılı taşlara yönelik tehditler: kendi taşına (mercan) ve rakibin taşına (kehribar = fırsat). */
 export function threatLayer(fen: string, perspective: Color): BoardArrow[] {
-  return threatArrows(fen).map((t) => ({ from: t.from, to: t.to, color: t.victim === perspective ? ARROW.threat : ARROW.chance }));
+  return threatArrows(fen).map((t) => ({ from: t.from, to: t.to, kind: t.victim === perspective ? 'threat' : 'chance' }));
 }
 
 /** Hamle sonrası parlama: yeni taşın etki alanı + açılan hatlar + açıkta kalan taşlar. */

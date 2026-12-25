@@ -12,19 +12,14 @@ import { CLASS_LABEL, CONCEPT_LABEL, MOTIF_LABEL } from '@/i18n/tr';
 import { isError } from '@/domain/analysis/classify';
 import { ClassBadge } from '@/ui/components/ClassBadge';
 import { formatScore } from '@/domain/analysis/eval';
-import { Explanation } from '@/ui/components/Explanation';
-import { Icon } from '@/ui/components/Icon';
+import { Prose } from '@/ui/components/Common';
 
 interface Props {
   insight: MoveInsight;
   /** Varyantı tahtada dene (deneme moduna geçer) */
-  onTryLine: (fen: string, pv: string[]) => void;
+  onTryLine?: (fen: string, pv: string[]) => void;
   /** Varyantı tahtada geçici önizle (null = kapat) */
   onPreview?: (fen: string | null, pv: string[] | null) => void;
-}
-
-export function ClassIcon({ cls }: { cls: MoveInsight['classification'] }) {
-  return <ClassBadge cls={cls} size={26} />;
 }
 
 export function InsightPanel({ insight, onTryLine, onPreview }: Props) {
@@ -57,60 +52,34 @@ export function InsightPanel({ insight, onTryLine, onPreview }: Props) {
   const preview = (pv: string[] | null) => onPreview?.(pv ? insight.fenBefore : null, pv);
 
   return (
-    <div className="stack" style={{ gap: 12 }}>
-      <div className="insight-head">
-        <ClassIcon cls={insight.classification} />
-        <span className={`title c-${insight.classification}`}>{insight.moveLabel}</span>
+    <div className="stack">
+      <div className="row">
+        <ClassBadge cls={insight.classification} size={32} />
+        <h3>{insight.moveLabel}</h3>
         <span className="muted">{CLASS_LABEL[insight.classification]}</span>
         <span className="spacer" />
-        <span className="small muted mono">
-          {formatScore(insight.evalBefore)} → {formatScore(insight.evalAfter)}
-        </span>
+        <span className="small muted mono" title="Değerlendirme: hamleden önce ve sonra">{formatScore(insight.evalBefore)} → {formatScore(insight.evalAfter)}</span>
       </div>
 
       {(motifs.length > 0 || concepts.length > 0) && (
         <div className="chips">
-          {[...new Set(motifs.map((m) => m.kind))].map((k) => (
-            <span key={k} className="badge">{MOTIF_LABEL[k]}</span>
-          ))}
-          {concepts.map((c) => (
-            <span key={c.kind} className={`badge ${c.polarity === 'good' ? 'good' : 'bad'}`}>
-              {c.polarity === 'good' ? '＋' : '−'} {CONCEPT_LABEL[c.kind]}
-            </span>
-          ))}
+          {[...new Set(motifs.map((m) => m.kind))].map((k) => <span key={k} className="badge">{MOTIF_LABEL[k]}</span>)}
+          {concepts.map((c) => <span key={c.kind} className={`badge ${c.polarity}`}>{c.polarity === 'good' ? '+' : '−'} {CONCEPT_LABEL[c.kind]}</span>)}
         </div>
       )}
 
-      <Explanation text={explainWithTemplate(full)} />
+      <Prose text={explainWithTemplate(full)} />
 
       <div className="row">
-        {insight.refutation && insight.classification !== 'best' && insight.classification !== 'book' && (
-          <button
-            className="sm"
-            onMouseEnter={() => preview(insight.played.uciLine)}
-            onMouseLeave={() => preview(null)}
-            onClick={() => onTryLine(insight.fenBefore, insight.played.uciLine)}
-          >
-            <Icon name="target" size={15} /> Rakibin cevabı
-          </button>
+        {onTryLine && insight.refutation && insight.classification !== 'best' && insight.classification !== 'book' && (
+          <button className="sm" onMouseEnter={() => preview(insight.played.uciLine)} onMouseLeave={() => preview(null)} onClick={() => onTryLine(insight.fenBefore, insight.played.uciLine)}>Rakibin cevabı</button>
         )}
-        {insight.best && (
-          <button
-            className="sm"
-            onMouseEnter={() => preview(insight.best!.uciLine)}
-            onMouseLeave={() => preview(null)}
-            onClick={() => onTryLine(insight.fenBefore, insight.best!.uciLine)}
-          >
-            <Icon name="lightbulb" size={15} /> Daha iyisi: {insight.best.san}
-          </button>
+        {onTryLine && insight.best && (
+          <button className="sm" onMouseEnter={() => preview(insight.best!.uciLine)} onMouseLeave={() => preview(null)} onClick={() => onTryLine(insight.fenBefore, insight.best!.uciLine)}>Daha iyisi: {insight.best.san}</button>
         )}
-        <button className="sm ghost" onClick={() => void loadHuman()} disabled={humanState === 'loading'}>
-          {humanState === 'loading' ? 'Yükleniyor…' : `${rating} reytingde ne oynanıyor?`}
-        </button>
+        {!human && <button className="link small" onClick={() => void loadHuman()} disabled={humanState === 'loading'}>{humanState === 'loading' ? 'Yükleniyor…' : `${rating} reytingde ne oynanıyor?`}</button>}
       </div>
-      {humanState !== 'idle' && humanState !== 'loading' && (
-        <div className="small error">Lichess verisi alınamadı ({humanState}). Ayarlar'dan Lichess tokeni eklemeyi dene.</div>
-      )}
+      {humanState !== 'idle' && humanState !== 'loading' && <div className="notice warn">Lichess verisi alınamadı ({humanState}). Ayarlar'dan Lichess tokeni eklemeyi dene.</div>}
     </div>
   );
 }

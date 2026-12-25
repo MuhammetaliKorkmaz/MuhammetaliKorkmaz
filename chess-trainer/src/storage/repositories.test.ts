@@ -56,9 +56,22 @@ describe('depolama', () => {
     await repos.settings.update({ analysisDepth: 18 });
     expect((await repos.settings.get()).multiPv).toBe(3);
     await repos.profiles.put(profile);
+    const line = { id: 'p1|w|e2e4', profileId: 'p1', color: 'w' as const, moves: ['e2e4'], eco: 'B00', name: 'x', createdAt: 0 };
+    expect(await repos.study.addLine(line)).toBe(true);
+    expect(await repos.study.addLine(line)).toBe(false);
+    await repos.study.putMemory({ id: 'm', profileId: 'p1', color: 'w', hash: 'h', uci: 'e2e4', results: [true], srs: newSrsState(0), createdAt: 0 });
     const backup = await exportBackup(db1);
     const db2 = new ChessTrainerDb(`t-${Math.random()}`);
     await importBackup(JSON.parse(JSON.stringify(backup)), db2);
-    expect(await createRepositories(db2).profiles.list()).toHaveLength(1);
+    const repos2 = createRepositories(db2);
+    expect(await repos2.profiles.list()).toHaveLength(1);
+    expect(await repos2.study.lines('p1')).toHaveLength(1);
+    expect(await repos2.study.memories('p1')).toHaveLength(1);
+    // Açılış çalışması olmayan eski yedek de yüklenir
+    const { studyLines: _l, memories: _m, ...old } = backup;
+    await importBackup(old, new ChessTrainerDb(`t-${Math.random()}`));
+    await repos2.profiles.remove('p1');
+    expect(await repos2.study.lines('p1')).toHaveLength(0);
+    expect(await repos2.study.memories('p1')).toHaveLength(0);
   });
 });

@@ -154,7 +154,7 @@ export const ACCURACY_PHRASES: readonly { min: number; phrases: PhraseList }[] =
 
 export const SUMMARY_PHRASES = {
   counts: '{blunders} büyük hata, {mistakes} hata, {misses} kaçırılan fırsat, {inaccuracies} kusur.',
-  noErrors: 'Hiç hata veya büyük hata yapmadın. 👏',
+  noErrors: 'Hiç hata veya büyük hata yapmadın.',
   phase: {
     opening: 'Hatalarının çoğu açılışta: açılış repertuvarını çalışmak en çok puanı kazandıracak alan.',
     middlegame: 'Hatalarının çoğu orta oyunda: taktik dikkat ve plan yapma üzerine çalış.',
@@ -164,3 +164,39 @@ export const SUMMARY_PHRASES = {
   brilliant: 'Bu oyunda {count} parlak hamle (!!) yaptın: {moves}.',
   opponent: 'Rakibin isabeti: %{acc}.',
 };
+
+/**
+ * Hamle fikri cümleleri (açılış çalışması). Her cümle tahtadan okunan bir gerçeğe dayanır.
+ * {piece} oynanan taş, {to} gittiği kare, {squares} kareler, {target(s)} saldırılan taş(lar), {reply} rakibin cevabı
+ */
+export const IDEA = {
+  mate: 'Mat.',
+  check: 'Şah çeker; rakip önce buna cevap vermek zorunda.',
+  castle: 'Şahı merkezden uzaklaştırıp güvene alır, kaleyi de oyuna sokar.',
+  capture: '{to} karesinde {target} alır.',
+  pawnCenter: 'Merkeze yerleşir ve {squaresAcc} tutar; rakip taşlar oraya rahatça gelemez.',
+  pawnCenterPlain: 'Merkeze yerleşir ve alan kazandırır.',
+  pawnFianchetto: 'Filin uzun çaprazda durması için yer açar.',
+  pawnStrike: 'Rakibin merkezine vurur: {squaresIn} piyonu zorlar.',
+  pawnSupport: '{squaresIn} piyonu destekler; merkez sağlam kalır.',
+  pawnControl: '{squaresAcc} kenardan kontrol eder.',
+  pawnLuft: '{squaresAcc} rakip taşlara kapatır.',
+  opens: 'Aynı anda {pieces} için yol açar.',
+  attacks: 'Şunu tehdit eder: {targets}.',
+  fianchetto: 'Fili uzun çapraza yerleştirir; merkeze uzaktan baskı yapar.',
+  developCenter: 'Yeni bir taşı oyuna sokar ve {squaresAcc} gözler.',
+  develop: 'Yeni bir taşı oyuna sokar; rok için yer açılmasına yardım eder.',
+  pieceCenter: '{squaresOn} üzerindeki baskıyı artırır.',
+  rookFile: 'Kaleyi önünde kendi piyonu olmayan {file} hattına koyar.',
+  quiet: 'Sakin bir hazırlık hamlesi: {piece} {to} karesinde sonraki plan için daha iyi durur.',
+  ifIgnored: 'Rakip karşılık vermezse {target} alınabilir.',
+  reply: 'Rakip {reply} oynarsa: {work}',
+  replyNamed: 'Rakip {reply} oynarsa {name} doğar: {work}',
+};
+
+/** Ustalık panosu ve çalışma ekranı cümleleri */
+export const STUDY = {
+  alternative: '{san} de kitapta var ({name}), ama çalıştığın hat başka bir yoldan gidiyor. Bu cevap yanlış sayılmadı; bu hattın hamlesini bul.',
+  wrongIntro: '{san} bu hattın hamlesi değil.',
+  rightIntro: 'Doğrusu {san}.',
+} as const;

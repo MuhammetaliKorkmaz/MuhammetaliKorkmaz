@@ -17,16 +17,19 @@ import type { BookDeviation } from '@/domain/openings/deviation';
 import type { Color, GameAnalysis, GameRecord, MoveClass } from '@/domain/types';
 import { CLASS_ORDER } from '@/domain/analysis/classify';
 import { ClassBadge } from '@/ui/components/ClassBadge';
-import { ChessBoard, type BoardArrow, type SquareMarks } from '@/ui/components/ChessBoard';
+import { Board } from '@/ui/board/Board';
+import type { BoardArrow, SquareMarks } from '@/ui/board/types';
 import { EvalBar } from '@/ui/components/EvalBar';
 import { EvalGraph } from '@/ui/components/EvalGraph';
 import { MoveList } from '@/ui/components/MoveList';
 import { EngineLines } from '@/ui/components/EngineLines';
-import { Progress } from '@/ui/components/Explanation';
+import { Progress, Side, SoundToggle } from '@/ui/components/Common';
+import { EmptyState, LoadingState } from '@/ui/components/States';
 import { Icon } from '@/ui/components/Icon';
-import { BoardLegend, LayerToggleBar, SoundToggle, useLayerToggles } from '@/ui/components/BoardLayers';
+import { BoardLegend, LayerToggleBar, useLayerToggles } from '@/ui/board/layers';
 import { lineSteps, moveFlash, threatLayer } from '@/ui/board/overlays';
 import { CLASS_LABEL, OUTCOME_LABEL } from '@/i18n/tr';
+import { openingName } from '@/i18n/openingNames.tr';
 import { AnalysisCache, usePositionAnalysis } from './usePositionAnalysis';
 import { InsightPanel } from './InsightPanel';
 
@@ -43,7 +46,7 @@ export function ReviewPage() {
   const gameId = decodeURIComponent(id);
   const { services, settings } = useApp();
   const jobs = useJobs();
-  const game = useLiveQuery(() => services.repos.games.get(gameId), [gameId]);
+  const game = useLiveQuery(async () => (await services.repos.games.get(gameId)) ?? null, [gameId]);
   const analysis = useLiveQuery(() => services.repos.analyses.get(gameId), [gameId]);
   const parsed = useMemo(() => (game ? parsePgn(game.pgn) : undefined), [game]);
   const fens = useMemo(() => (parsed ? [parsed.startFen, ...parsed.moves.map((m) => m.fenAfter)] : []), [parsed]);
@@ -200,8 +203,8 @@ export function ReviewPage() {
     [toggles.influence, lastMove, preview],
   );
 
-  if (game === undefined) return <div className="page muted">Yükleniyor…</div>;
-  if (!game || !parsed) return <div className="page">Oyun bulunamadı. <Link to="/games">Oyunlara dön</Link></div>;
+  if (game === undefined) return <LoadingState what="Oyun açılıyor" />;
+  if (!game || !parsed) return <EmptyState title="Bu oyun bulunamadı." action={<Link className="btn primary" to="/games">Oyunlara dön</Link>}>Silinmiş ya da başka bir oyuncuya ait olabilir.</EmptyState>;
 
   const orientation: Color = flipped ? (game.userColor === 'w' ? 'b' : 'w') : game.userColor;
   const running = jobs.running?.gameId === game.id ? jobs.running.progress : undefined;
@@ -216,194 +219,142 @@ export function ReviewPage() {
 
   return (
     <div className="workspace">
-      {/* ---------------- Tahta ---------------- */}
       <div className="board-col">
         <PlayerStrip game={game} color={orientation === 'w' ? 'b' : 'w'} />
         <div className="board-frame">
           <EvalBar score={current?.fen === currentFen ? current?.lines[0]?.score : undefined} orientation={orientation} />
-          <ChessBoard fen={boardFen} orientation={orientation} arrows={arrows} marks={marks} lastMove={lastMoveSquares} moveBadge={moveBadge} flash={flash} onMove={preview ? undefined : onBoardMove} />
+          <Board fen={boardFen} orientation={orientation} arrows={arrows} marks={marks} lastMove={lastMoveSquares} badge={moveBadge} flash={flash} onMove={preview ? undefined : onBoardMove} />
         </div>
         <PlayerStrip game={game} color={orientation} />
-        <div className="board-toolbar">
-          <button className="icon" title="Başa (↑)" onClick={() => (variation ? setVariation({ ...variation, index: 0 }) : goto(0))}><Icon name="first" /></button>
-          <button className="icon" title="Geri (←)" onClick={() => step(-1)}><Icon name="prev" /></button>
-          <button className="icon" title="İleri (→)" onClick={() => step(1)}><Icon name="next" /></button>
-          <button className="icon" title="Sona (↓)" onClick={() => (variation ? setVariation({ ...variation, index: variation.moves.length }) : goto(total))}><Icon name="last" /></button>
-          <button className="icon ghost" title="Tahtayı çevir (F)" onClick={() => setFlipped((f) => !f)}><Icon name="flip" /></button>
+        <div className="board-bar">
+          <button className="icon" aria-label="Başa git" title="Başa (↑)" onClick={() => (variation ? setVariation({ ...variation, index: 0 }) : goto(0))}><Icon name="first" /></button>
+          <button className="icon" aria-label="Önceki hamle" title="Geri (←)" onClick={() => step(-1)}><Icon name="prev" /></button>
+          <button className="icon" aria-label="Sonraki hamle" title="İleri (→)" onClick={() => step(1)}><Icon name="next" /></button>
+          <button className="icon" aria-label="Sona git" title="Sona (↓)" onClick={() => (variation ? setVariation({ ...variation, index: variation.moves.length }) : goto(total))}><Icon name="last" /></button>
+          <button className="icon ghost" aria-label="Tahtayı çevir" title="Tahtayı çevir (F)" onClick={() => setFlipped((f) => !f)}><Icon name="flip" /></button>
           <SoundToggle />
           <span className="spacer" />
           <LayerToggleBar toggles={toggles} onToggle={toggle} />
         </div>
-        <BoardLegend toggles={toggles} showLineHint />
+        <BoardLegend toggles={toggles} />
       </div>
 
-      {/* ---------------- Panel ---------------- */}
       <div className="panel-col">
-        <div className="card stack" style={{ gap: 8, padding: '10px 14px' }}>
+        <div className="section stack" style={{ gap: 6 }}>
           <div className="row">
-            <Link to="/games" className="btn ghost sm"><Icon name="back" size={15} /> Oyunlar</Link>
+            <Link to="/games" className="btn sm ghost"><Icon name="prev" size={15} />Oyunlar</Link>
             <span className={`badge ${game.outcome}`}>{OUTCOME_LABEL[game.outcome]}</span>
-            {summary && <span className="badge" title="Senin isabetin">İsabet %{summary.accuracy}</span>}
+            {summary && <span className="badge">İsabet %{summary.accuracy}</span>}
             <span className="spacer" />
-            {analysis && running && (
-              <span className="small muted">Yeniden analiz… {running.done}/{running.total}</span>
-            )}
-            {analysis && !running && (
-              <button className="ghost sm" disabled={queued} title="Güncel kurallar ve ayarlardaki derinlikle yeniden analiz et" onClick={() => services.jobs.enqueue([game.id])}>
-                <Icon name="sync" size={14} /> {queued ? 'Kuyrukta…' : 'Yeniden analiz'}
-              </button>
-            )}
-            {game.url && <a className="btn ghost sm" href={game.url} target="_blank" rel="noreferrer"><Icon name="external" size={15} /> Chess.com</a>}
+            {analysis && running && <span className="small muted">Yeniden analiz… {running.done}/{running.total}</span>}
+            {analysis && !running && <button className="link small" disabled={queued} title="Güncel kurallar ve ayarlardaki derinlikle" onClick={() => services.jobs.enqueue([game.id])}>{queued ? 'Sırada' : 'Yeniden analiz'}</button>}
+            {game.url && <a className="small" href={game.url} target="_blank" rel="noreferrer">Chess.com'da aç</a>}
           </div>
           <OpeningLine game={game} deviation={deviation} state={deviationState} onCheck={() => void checkBook()} onJump={goto} />
         </div>
 
-        {variation ? (
-          <div className="callout row">
-            <Icon name="bolt" size={16} />
-            <span style={{ flex: 1 }}>
-              <b>Deneme modu</b> · {formatLine(varFens[0]!, pvToSan(varFens[0]!, variation.moves.slice(0, variation.index))) || 'tahtada bir hamle oyna'}
-            </span>
-            <button className="sm primary" onClick={() => setVariation(null)}>Ana oyuna dön</button>
-          </div>
-        ) : null}
+        {variation && (
+          <div className="section"><div className="notice">
+            <span style={{ flex: 1 }}><b>Deneme</b> {formatLine(varFens[0]!, pvToSan(varFens[0]!, variation.moves.slice(0, variation.index))) || 'tahtada bir hamle oyna'}</span>
+            <button className="sm primary" onClick={() => setVariation(null)}>Oyuna dön</button>
+          </div></div>
+        )}
 
-        <div className="card">
+        <div className="section stack">
           {analysis ? (
-            <div className="card-pad stack" style={{ gap: 10 }}>
+            <>
               <EvalGraph moves={analysis.moves} current={variation ? variation.basePly : ply} userColor={game.userColor} onSelect={goto} />
-              <div className="row" style={{ gap: 6 }}>
-                {summary && (
-                  <details className="summary-box" style={{ flex: '1 1 100%' }}>
-                    <summary>
-                      Oyun incelemesi · {summary.counts.blunders} büyük hata, {summary.counts.mistakes} hata, {summary.counts.misses} kaçırılan fırsat
-                    </summary>
-                    <p>{summary.text}</p>
-                    <ReviewTable game={game} analysis={analysis} />
-                  </details>
-                )}
-              </div>
               {errors.length > 0 && (
                 <div className="row" style={{ gap: 6 }}>
-                  <span className="eyebrow">Hataların</span>
-                  {errors.map((m) => (
-                    <button key={m.ply} className={`sm c-${m.classification}`} onClick={() => goto(m.ply)}>
-                      {moveNumberLabel(m.ply)}{m.san}
-                    </button>
-                  ))}
+                  <span className="label">Hataların</span>
+                  {errors.map((m) => <button key={m.ply} className="sm mono" onClick={() => goto(m.ply)}><ClassBadge cls={m.classification} size={17} />{moveNumberLabel(m.ply)}{m.san}</button>)}
                 </div>
               )}
-            </div>
+              {summary && (
+                <details>
+                  <summary>Oyun özeti: {summary.counts.blunders} büyük hata, {summary.counts.mistakes} hata, {summary.counts.misses} kaçırılan fırsat</summary>
+                  <p className="small" style={{ marginTop: 8, color: 'var(--text-2)' }}>{summary.text}</p>
+                  <ReviewTable analysis={analysis} />
+                </details>
+              )}
+            </>
           ) : running ? (
-            <div className="card-pad stack" style={{ gap: 8 }}>
-              <span className="small">Analiz ediliyor… hamle {running.done}/{running.total}</span>
-              <Progress value={running.done} total={running.total} />
-            </div>
+            <><span className="small">Analiz ediliyor, hamle {running.done}/{running.total}</span><Progress value={running.done} total={running.total} /></>
           ) : (
-            <div className="card-pad row">
-              <button className="primary" disabled={queued} onClick={() => services.jobs.enqueue([game.id])}>
-                <Icon name="bolt" size={16} /> {queued ? 'Kuyrukta…' : 'Oyunu analiz et'}
-              </button>
-              <span className="small muted">Tüm hamleler değerlendirilir, hataların işaretlenir ve antrenman kartları üretilir.</span>
+            <div className="row">
+              <button className="primary" disabled={queued} onClick={() => services.jobs.enqueue([game.id])}>{queued ? 'Sırada' : 'Oyunu analiz et'}</button>
+              <span className="small muted" style={{ flex: 1, minWidth: 200 }}>Hamleler değerlendirilir, hatalarından antrenman kartı çıkar.</span>
             </div>
           )}
-          <div style={{ maxHeight: 116, overflow: 'auto', borderTop: '1px solid var(--border)' }}>
-            <MoveList moves={moveItems} current={variation ? -1 : ply} onSelect={goto} />
-          </div>
         </div>
 
-        <div className="card card-pad grow" style={{ minHeight: 200 }}>
+        <div className="section flush" style={{ maxHeight: 122, overflow: 'auto' }}>
+          <MoveList moves={moveItems} current={variation ? -1 : ply} onSelect={goto} />
+        </div>
+
+        <div className="section grow">
           {insight ? (
             <InsightPanel insight={insight} onTryLine={tryLine} onPreview={(fen, pv) => setPreview(fen && pv ? { fen, pv } : null)} />
           ) : lastMove ? (
-            <div className="muted small">Hamle değerlendiriliyor…</div>
+            <p className="muted small" role="status">Hamle değerlendiriliyor…</p>
           ) : (
-            <div className="stack muted small" style={{ gap: 6 }}>
-              <span>◀ ▶ (veya klavye okları) ile hamleler arasında gez; grafikte bir noktaya tıklayarak o ana atla.</span>
-              <span>Tahtada farklı bir hamle oynayarak "ya şunu oynasaydım?" sorusunu dene. Bir taşa tıklayınca etki alanını görürsün.</span>
-            </div>
+            <p className="muted small">Klavyedeki ← → tuşlarıyla hamlelerde gez. Tahtada başka bir hamle oynarsan "ya bunu oynasaydım?" sorusunun cevabını görürsün.</p>
           )}
         </div>
 
-        <div className="card">
-          <div className="card-header" style={{ padding: '8px 14px' }}>
-            <span className="eyebrow">Bu pozisyonda motor</span>
-            <span className="spacer" />
+        <div className="section flush">
+          <div className="row" style={{ padding: '10px var(--space-4) 4px' }}>
+            <span className="label">Motorun adayları</span><span className="spacer" />
             <span className="small muted">{current?.fen === currentFen && current ? `derinlik ${current.depth}` : ''}</span>
           </div>
-          <div style={{ padding: 6 }}>
-            <EngineLines
-              analysis={current?.fen === currentFen ? current : undefined}
-              onPick={(pv) => currentFen && tryLine(currentFen, pv)}
-              onHover={(pv) => setPreview(pv && currentFen ? { fen: currentFen, pv } : null)}
-            />
-          </div>
+          <EngineLines analysis={current?.fen === currentFen ? current : undefined} onPick={(pv) => currentFen && tryLine(currentFen, pv)} onHover={(pv) => setPreview(pv && currentFen ? { fen: currentFen, pv } : null)} />
         </div>
       </div>
     </div>
   );
 }
 
-/** Chess.com incelemesindeki gibi: her sınıftan kaç hamle (beyaz / siyah). */
-function ReviewTable({ game, analysis }: { game: GameRecord; analysis: GameAnalysis }) {
+/** Her sınıftan kaç hamle (beyaz / siyah). */
+function ReviewTable({ analysis }: { analysis: GameAnalysis }) {
   const count = (cls: MoveClass, color: Color) => analysis.moves.filter((m) => m.classification === cls && m.color === color).length;
   return (
-    <div className="review-table" style={{ marginTop: 10 }}>
-      <span />
-      <span />
-      <span className="hdr" title={game.white}>Beyaz</span>
-      <span className="hdr" title={game.black}>Siyah</span>
+    <div className="review-table num">
+      <span /><span className="muted">Hamle türü</span><span className="c muted">Beyaz</span><span className="c muted">Siyah</span>
       {CLASS_ORDER.map((cls) => (
         <Fragment key={cls}>
-          <span className={`lbl c-${cls}`}>{CLASS_LABEL[cls]}</span>
-          <ClassBadge cls={cls} size={18} />
-          <span className={`num c-${cls}`}>{count(cls, 'w')}</span>
-          <span className={`num c-${cls}`}>{count(cls, 'b')}</span>
+          <ClassBadge cls={cls} size={20} /><span>{CLASS_LABEL[cls]}</span><span className="c">{count(cls, 'w')}</span><span className="c">{count(cls, 'b')}</span>
         </Fragment>
       ))}
-      <span className="lbl">İsabet</span>
-      <span />
-      <span className="num">{analysis.accuracy.w}</span>
-      <span className="num">{analysis.accuracy.b}</span>
+      <span /><b>İsabet</b><span className="c">{analysis.accuracy.w}</span><span className="c">{analysis.accuracy.b}</span>
     </div>
   );
 }
 
 function PlayerStrip({ game, color }: { game: GameRecord; color: Color }) {
-  const name = color === 'w' ? game.white : game.black;
-  const elo = color === 'w' ? game.whiteElo : game.blackElo;
-  const me = color === game.userColor;
   return (
     <div className="player-strip">
-      <span className="piece-dot" style={{ background: color === 'w' ? '#eef0f3' : '#1c2029' }} />
-      <b>{name}</b>
-      <span>{elo ?? ''}</span>
-      {me && <span className="badge">sen</span>}
+      <Side color={color} />
+      <b>{color === 'w' ? game.white : game.black}</b>
+      <span className="num">{(color === 'w' ? game.whiteElo : game.blackElo) ?? ''}</span>
+      {color === game.userColor && <span className="badge">sen</span>}
     </div>
   );
 }
 
 function OpeningLine({ game, deviation, state, onCheck, onJump }: { game: GameRecord; deviation: BookDeviation | null | undefined; state: string; onCheck: () => void; onJump: (ply: number) => void }) {
   return (
-    <div className="row small" style={{ gap: 8 }}>
-      <Icon name="book" size={15} />
-      <span className="muted">{deviation?.openingName ?? game.openingName ?? game.eco ?? 'Açılış'}</span>
-      {deviation === undefined ? (
-        <button className="sm ghost" onClick={onCheck} disabled={state === 'loading'}>
-          {state === 'loading' ? 'Kitap kontrol ediliyor…' : 'Kitaptan nerede çıkıldı?'}
-        </button>
-      ) : deviation === null ? (
-        <span className="badge">Kitap hamleleri oynandı</span>
-      ) : (
-        <span>
-          · Kitaptan çıkış{' '}
-          <a href="#" onClick={(e) => { e.preventDefault(); onJump(deviation.ply); }}>
-            {moveNumberLabel(deviation.ply)}{deviation.san}
-          </a>{' '}
-          <span className="muted">({deviation.by === game.userColor ? 'sen' : 'rakip'}; kitapta {deviation.bookMoves.slice(0, 3).map((b) => b.san).join(', ')})</span>
-        </span>
-      )}
-      {state !== 'idle' && state !== 'loading' && <span className="error">Lichess'e ulaşılamadı ({state})</span>}
+    <div className="small stack" style={{ gap: 6 }}>
+      <span className="row" style={{ gap: 6 }}>
+        <b>{openingName(deviation?.openingName?.replace(/^[A-E]\d\d /, '') ?? game.openingName ?? game.eco ?? 'Açılış')}</b>
+        {deviation === undefined ? (
+          <button className="link small" onClick={onCheck} disabled={state === 'loading'}>{state === 'loading' ? 'Ustalar veritabanına bakılıyor…' : 'Ustalar burada ne oynuyor?'}</button>
+        ) : deviation === null ? <span className="muted">Kitap hamleleri oynandı.</span> : (
+          <span className="muted">
+            Kitaptan <button className="link small mono" onClick={() => onJump(deviation.ply)}>{moveNumberLabel(deviation.ply)}{deviation.san}</button> ile {deviation.by === game.userColor ? 'sen' : 'rakip'} çıktı; ustalar: <span className="mono">{deviation.bookMoves.slice(0, 3).map((b) => b.san).join(', ')}</span>
+          </span>
+        )}
+      </span>
+      {state !== 'idle' && state !== 'loading' && <div className="notice warn">Lichess'e ulaşılamadı ({state}). İnternetini ya da Ayarlar'daki Lichess tokenini kontrol et.</div>}
     </div>
   );
 }

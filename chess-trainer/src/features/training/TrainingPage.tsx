@@ -9,17 +9,19 @@ import { useApp } from '@/app/AppContext';
 import type { CardKind, TrainingCard } from '@/domain/types';
 import { review, type ReviewGrade } from '@/domain/training/srs';
 import { evaluateAnswer } from '@/application/explainMove';
-import type { AnswerResult } from '@/domain/training/cards';
+import { checkAnswer, type AnswerResult } from '@/domain/training/cards';
 import { applyUci, moveNumberLabel, parseUci, pvToSan } from '@/domain/chess/notation';
-import { buildMoveInsight } from '@/domain/explain/insight';
+import { openingName } from '@/i18n/openingNames.tr';
 import { CARD_KIND_LABEL } from '@/i18n/tr';
-import { ChessBoard, type BoardArrow, type SquareMarks } from '@/ui/components/ChessBoard';
-import { Explanation, Progress } from '@/ui/components/Explanation';
+import { playSound } from '@/audio/player';
+import { Board } from '@/ui/board/Board';
+import type { BoardArrow, SquareMarks } from '@/ui/board/types';
+import { Progress, Prose, SoundToggle } from '@/ui/components/Common';
+import { EmptyState, LoadingState } from '@/ui/components/States';
 import { Icon } from '@/ui/components/Icon';
-import { BoardLegend, LayerToggleBar, SoundToggle, useLayerToggles } from '@/ui/components/BoardLayers';
-import { ARROW, lineSteps, moveFlash, threatLayer } from '@/ui/board/overlays';
-import { InsightPanel } from '@/features/review/InsightPanel';
-import { AnalysisCache, usePositionAnalysis } from '@/features/review/usePositionAnalysis';
+import { BoardLegend, LayerToggleBar, useLayerToggles } from '@/ui/board/layers';
+import { moveFlash, threatLayer } from '@/ui/board/overlays';
+import { WhyWrong } from '@/features/review/WhyWrong';
 
 const SESSION_SIZE = 20;
 const KINDS: CardKind[] = ['opening', 'mistake', 'missed-tactic'];
@@ -52,20 +54,17 @@ export function TrainingPage() {
     [all, now, kind],
   );
 
-  if (!all) return <div className="page muted">Yükleniyor…</div>;
+  if (!all) return <LoadingState what="Kartların okunuyor" />;
 
   if (session && session[index]) {
     return (
-      <CardSession
-        key={session[index]!.id}
-        card={session[index]!}
-        position={{ index, total: session.length }}
+      <CardSession key={session[index]!.id} card={session[index]!} position={{ index, total: session.length }}
         onDone={(correct) => {
           setResults((r) => ({ correct: r.correct + (correct ? 1 : 0), wrong: r.wrong + (correct ? 0 : 1) }));
           setIndex((i) => i + 1);
+          if (index + 1 === session.length) playSound('gameEnd');
         }}
-        onQuit={() => setSession(null)}
-      />
+        onQuit={() => setSession(null)} />
     );
   }
 
@@ -74,218 +73,165 @@ export function TrainingPage() {
     setIndex(0);
     setResults({ correct: 0, wrong: 0 });
   };
+  const rows: [CardKind | undefined, string, string][] = [[undefined, 'Hepsi', 'Tüm kart türleri karışık'], ...KINDS.map((k) => [k, CARD_KIND_LABEL[k], KIND_HINT[k]] as [CardKind, string, string])];
 
   return (
-    <div className="page" style={{ maxWidth: 960 }}>
-      <div className="page-header">
-        <h1>Antrenman</h1>
-        <span className="sub">Kendi hatalarından otomatik üretilen bulmacalar</span>
-      </div>
-
-      {session && (
-        <div className="callout row">
-          <span style={{ fontSize: 22 }}>🎉</span>
-          <span>Oturum bitti: <b>{results.correct}</b> doğru, <b>{results.wrong}</b> tekrar edilecek.</span>
-        </div>
-      )}
-
-      <div className="card card-pad row" style={{ gap: 18 }}>
-        <div className="stack" style={{ gap: 2 }}>
-          <span className="eyebrow">Bugün sırası gelen</span>
-          <span style={{ fontSize: 34, fontWeight: 700, lineHeight: 1.1 }}>{due.length}</span>
-          <span className="small muted">{kind ? CARD_KIND_LABEL[kind] : 'tüm kartlar'} · toplam {all.filter((c) => !kind || c.kind === kind).length}</span>
-        </div>
+    <div className="page narrow">
+      <header className="page-head">
+        <div><h1>Antrenman</h1><p>Analiz edilen oyunlarındaki hatalar burada soru olur. Bildiklerin seyrekleşir, kaçırdıkların sık gelir.</p></div>
         <span className="spacer" />
-        <button className="primary" style={{ padding: '11px 20px', fontSize: 15 }} disabled={!due.length} onClick={start}>
-          <Icon name="play" size={16} /> Çalışmaya başla ({Math.min(SESSION_SIZE, due.length)} kart)
-        </button>
-      </div>
+        {due.length > 0 && <button className="primary big" onClick={start}><Icon name="play" />{Math.min(SESSION_SIZE, due.length)} kart çöz</button>}
+      </header>
 
-      <div className="kpis">
-        <button className={`kpi ${!kind ? 'on' : ''}`} style={{ textAlign: 'left', alignItems: 'flex-start', borderColor: !kind ? 'var(--accent)' : undefined }} onClick={() => setSearch({})}>
-          <span className="label">Hepsi</span>
-          <span className="value">{all.filter((c) => c.srs.due <= now).length}<span className="small muted"> / {all.length}</span></span>
-          <span className="label">Tüm kart türleri</span>
-        </button>
-        {KINDS.map((k) => (
-          <button key={k} className="kpi" style={{ textAlign: 'left', alignItems: 'flex-start', borderColor: kind === k ? 'var(--accent)' : undefined }} onClick={() => setSearch({ kind: k })}>
-            <span className="label">{CARD_KIND_LABEL[k]}</span>
-            <span className="value">
-              {all.filter((c) => c.kind === k && c.srs.due <= now).length}
-              <span className="small muted"> / {all.filter((c) => c.kind === k).length}</span>
-            </span>
-            <span className="label">{KIND_HINT[k]}</span>
-          </button>
-        ))}
-      </div>
+      {session && <div className="notice good" role="status">Oturum bitti: {results.correct} doğru, {results.wrong} kart yeniden sorulacak.</div>}
 
-      {all.length === 0 && (
-        <div className="card empty">
-          <span className="big">♞</span>
-          <span>Henüz kart yok. Kartlar, analiz ettiğin oyunlardaki hatalardan otomatik üretilir.</span>
-          <Link to="/games" className="btn primary">Oyunlarına git</Link>
-        </div>
+      {all.length === 0 ? (
+        <EmptyState title="Henüz kart yok" action={<Link className="btn primary" to="/games">Oyunlara git</Link>}>Bir oyunu analiz edince hataların kendiliğinden karta dönüşür.</EmptyState>
+      ) : (
+        <table>
+          <thead><tr><th>Kart türü</th><th>Bugün</th><th>Toplam</th></tr></thead>
+          <tbody>
+            {rows.map(([k, label, hintText]) => {
+              const own = all.filter((c) => !k || c.kind === k);
+              return (
+                <tr key={label} className="clickable" onClick={() => setSearch(k ? { kind: k } : {})} style={kind === k ? { boxShadow: 'inset 4px 0 var(--action)' } : undefined}>
+                  <td style={{ paddingLeft: 14 }}><button className="link" aria-pressed={kind === k} style={{ color: 'inherit' }}>{label}</button><br /><span className="small muted">{hintText}</span></td>
+                  <td className="num"><b>{own.filter((c) => c.srs.due <= now).length}</b></td><td className="num muted">{own.length}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       )}
+      {all.length > 0 && due.length === 0 && !session && <p className="muted">Bugün sırası gelen kart yok. <Link to="/study?queue=due">Açılış tekrarına geç</Link></p>}
     </div>
   );
 }
 
+/** Doğru hamle yerine oturduktan sonra rakibin cevabına kadar geçen süre (ms) */
+const REPLY_DELAY = 550;
+
+type Answer = { uci: string; result: AnswerResult | 'checking' | 'shown' };
+
 function CardSession({ card, position, onDone, onQuit }: { card: TrainingCard; position: { index: number; total: number }; onDone: (correct: boolean) => void; onQuit: () => void }) {
   const { services, settings } = useApp();
-  const [answer, setAnswer] = useState<{ uci: string; result: AnswerResult | 'checking' } | null>(null);
+  const [answer, setAnswer] = useState<Answer | null>(null);
+  const [reply, setReply] = useState<string | null>(null);
   const [hint, setHint] = useState(false);
-  const [preview, setPreview] = useState<{ fen: string; pv: string[] } | null>(null);
+  /** Bir kez yanlış yapıldıysa sonradan bulunan doğru cevap kartı "biliniyor" yapmaz */
+  const [failed, setFailed] = useState(false);
   const [toggles, toggle] = useLayerToggles();
-  const cache = useMemo(() => new AnalysisCache(), []);
 
-  const fenAfter = answer ? applyUci(card.fen, answer.uci)?.fen : undefined;
-  const engineDeps = { engine: services.liveEngine, cache, depth: settings.analysisDepth, multiPv: settings.multiPv };
-  const wrong = answer && answer.result !== 'checking' && answer.result !== 'correct';
-  const before = usePositionAnalysis(wrong ? card.fen : undefined, engineDeps);
-  const after = usePositionAnalysis(wrong ? fenAfter : undefined, engineDeps);
+  const checking = answer?.result === 'checking';
+  const correct = answer?.result === 'correct';
+  const answered = !!answer && !checking;
+  // Kontrol sürerken ve doğruysa taş yeni karesinde durur; yanlışsa pozisyon geri gelir ve taş yerine döner
+  const fenAfter = answer && (checking || correct) ? applyUci(card.fen, answer.uci)!.fen : undefined;
+  const replied = fenAfter && correct && reply ? applyUci(fenAfter, reply) : undefined;
+  const fen = replied?.fen ?? fenAfter ?? card.fen;
 
-  const insight = useMemo(() => {
-    if (!answer || !before?.lines.length || !after?.lines.length || after.fen !== fenAfter) return undefined;
-    return buildMoveInsight({ fenBefore: card.fen, playedUci: answer.uci, before, after });
-  }, [answer, before, after, card.fen, fenAfter]);
+  const onMove = (uci: string): boolean => {
+    if (answer) return false;
+    const quick = checkAnswer(card, uci);
+    if (quick === 'same-mistake') {
+      settle({ uci, result: quick });
+      return false; // taş hemen geri döner
+    }
+    if (quick === 'correct') settle({ uci, result: quick });
+    else {
+      // Kartta yazmayan hamle de iyi olabilir: motor bakana kadar taş yeni karesinde bekler
+      setAnswer({ uci, result: 'checking' });
+      evaluateAnswer(card, uci, services.liveEngine(), { depth: settings.analysisDepth, acceptWithin: 3 })
+        .then((result) => settle({ uci, result }), () => settle({ uci, result: 'wrong' }));
+    }
+    return true;
+  };
 
-  const onMove = async (uci: string) => {
-    if (answer) return;
-    setAnswer({ uci, result: 'checking' });
-    const result = await evaluateAnswer(card, uci, services.liveEngine(), { depth: settings.analysisDepth, acceptWithin: 3 });
-    setAnswer({ uci, result });
+  const settle = (a: Answer) => {
+    setAnswer(a);
+    if (a.result !== 'correct') {
+      setFailed(true);
+      return playSound('wrong');
+    }
+    setTimeout(() => playSound('correct'), 130);
+    void replyTo(a.uci).then((r) => r && setTimeout(() => setReply(r), REPLY_DELAY));
+  };
+
+  /** Rakibin en iyi cevabı: önce kayıtlı analizden, yoksa motordan. */
+  const replyTo = async (uci: string): Promise<string | undefined> => {
+    const analysis = await services.repos.analyses.get(card.gameId);
+    const saved = analysis?.moves[card.ply - 1]?.before.lines.find((l) => l.pv[0] === uci)?.pv[1];
+    if (saved) return saved;
+    const after = await services.liveEngine().analyze(applyUci(card.fen, uci)!.fen, { depth: 12, multiPv: 1 }).catch(() => undefined);
+    return after?.lines[0]?.pv[0];
   };
 
   const grade = async (g: ReviewGrade) => {
     await services.repos.cards.put({ ...card, srs: review(card.srs, g, Date.now()) });
-    onDone(answer?.result === 'correct');
+    onDone(g !== 'again');
   };
 
-  const answered = !!answer && answer.result !== 'checking';
   const answerSan = answer ? pvToSan(card.fen, [answer.uci])[0] : undefined;
-
-  // Tahta: cevaptan önce sadece tehditler (istenirse); cevaptan sonra doğru (yeşil) ve senin hamlen (kırmızı)
-  const boardFen = preview?.fen ?? card.fen;
+  const best = parseUci(card.acceptedUci[0]!);
   const { arrows, marks } = useMemo((): { arrows: BoardArrow[]; marks: SquareMarks } => {
-    if (preview) return lineSteps(preview.pv);
-    const arrows: BoardArrow[] = [];
-    if (!answered && toggles.threats) arrows.push(...threatLayer(card.fen, card.sideToMove));
-    if (answered) {
-      const best = parseUci(card.acceptedUci[0]!);
-      arrows.push({ from: best.from, to: best.to, color: ARROW.best });
-      if (answer!.result !== 'correct') {
-        const mine = parseUci(answer!.uci);
-        arrows.push({ from: mine.from, to: mine.to, color: ARROW.played });
-      }
-    }
-    return { arrows, marks: {} };
-  }, [preview, answered, answer, card, toggles.threats]);
-  const flash = useMemo(
-    () => (answer && toggles.influence && !preview ? { key: answer.uci, marks: moveFlash(card.fen, answer.uci) } : undefined),
-    [answer, toggles.influence, preview, card.fen],
-  );
+    if (!answered) return { arrows: toggles.threats && !answer ? threatLayer(card.fen, card.sideToMove) : [], marks: hint ? { [best.from]: [{ kind: 'right' }] } : {} };
+    if (correct) return { arrows: [], marks: {} };
+    return {
+      arrows: [{ from: best.from, to: best.to, kind: 'best' }],
+      marks: answer.result === 'shown' ? {} : { [parseUci(answer.uci).to]: [{ kind: 'wrong' }] },
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [answered, correct, answer, card, toggles.threats, hint]);
+  const last = replied ? parseUci(reply!) : fenAfter ? parseUci(answer!.uci) : undefined;
+  const flash = toggles.influence && correct && !replied ? { key: answer.uci, marks: moveFlash(card.fen, answer.uci) } : undefined;
+  const line = replied?.san;
 
   return (
     <div className="workspace">
       <div className="board-col">
         <div className="player-strip">
-          <button className="ghost sm" onClick={onQuit}><Icon name="back" size={15} /> Bitir</button>
-          <span className="spacer" />
-          <span>Kart {position.index + 1}/{position.total}</span>
-          <div style={{ width: 120 }}><Progress value={position.index} total={position.total} /></div>
+          <button className="ghost sm" onClick={onQuit}><Icon name="prev" size={15} />Bitir</button>
+          <b>{card.sideToMove === 'w' ? 'Beyazsın' : 'Siyahsın'}</b>
+          <span className="spacer" /><span>{position.index + 1}/{position.total} kart</span>
         </div>
-        <div className="board-frame">
-          <ChessBoard
-            fen={boardFen}
-            orientation={card.sideToMove}
-            movableColor={card.sideToMove}
-            onMove={answer || preview ? undefined : (u) => void onMove(u)}
-            arrows={arrows}
-            marks={marks}
-            flash={flash}
-          />
-        </div>
-        <div className="board-toolbar">
-          <SoundToggle />
-          <span className="spacer" />
-          <LayerToggleBar toggles={toggles} onToggle={toggle} only={['threats', 'influence']} />
-        </div>
-        <BoardLegend toggles={toggles} only={['threats', 'influence']} />
+        <Board fen={fen} orientation={card.sideToMove} movableColor={card.sideToMove} onMove={answer ? undefined : onMove} arrows={arrows} marks={marks} flash={flash} lastMove={last}
+          badge={correct && !replied ? { square: parseUci(answer.uci).to, cls: 'best' } : undefined} />
+        <div className="board-bar"><SoundToggle /><LayerToggleBar toggles={toggles} onToggle={toggle} /></div>
+        <BoardLegend toggles={toggles} />
       </div>
 
       <div className="panel-col">
-        <div className="card card-pad stack" style={{ gap: 10 }}>
-          <div className="row">
-            <span className="badge">{CARD_KIND_LABEL[card.kind]}</span>
-            {card.openingName && <span className="small muted">{card.openingName}</span>}
-            <span className="spacer" />
-            <Link className="btn ghost sm" to={`/games/${encodeURIComponent(card.gameId)}?ply=${card.ply}`}>Oyunda gör</Link>
-          </div>
-          <h2 style={{ fontSize: 20 }}>
-            {card.sideToMove === 'w' ? 'Beyaz' : 'Siyah'} oynar — en iyi hamleyi bul
-          </h2>
-          <span className="muted">
-            Oyunda burada <b style={{ color: 'var(--text)' }}>{moveNumberLabel(card.ply)}{card.playedSan}</b> oynadın ve kazanma şansın yaklaşık
-            %{Math.round(card.winPercentLoss)} düştü.
-          </span>
-          {!answered && (
+        <div className="section stack">
+          <Progress value={position.index} total={position.total} />
+          <div className="row"><span className="badge">{CARD_KIND_LABEL[card.kind]}</span>{card.openingName && <span className="small muted">{openingName(card.openingName)}</span>}<span className="spacer" /><Link className="small" to={`/games/${encodeURIComponent(card.gameId)}?ply=${card.ply}`}>Oyunda gör</Link></div>
+          <h2>En iyi hamleyi bul</h2>
+          <p className="muted">Oyunda <b className="mono">{moveNumberLabel(card.ply)}{card.playedSan}</b> oynadın ve kazanma şansın yaklaşık %{Math.round(card.winPercentLoss)} düştü.</p>
+          {!answered && (checking ? <p className="small muted" role="status">Motor hamleni kontrol ediyor…</p> : (
             <div className="row">
-              {answer?.result === 'checking' ? (
-                <span className="small muted">Kontrol ediliyor…</span>
-              ) : (
-                <>
-                  <span className="small muted">Taşı sürükle veya tıkla-tıkla oyna.</span>
-                  <span className="spacer" />
-                  <button className="sm ghost" onClick={() => setHint(true)}><Icon name="lightbulb" size={15} /> İpucu</button>
-                  <button className="sm ghost" onClick={() => setAnswer({ uci: card.playedUci, result: 'same-mistake' })}>Bilmiyorum</button>
-                </>
-              )}
+              <button className="sm" disabled={hint} onClick={() => setHint(true)}><Icon name="hint" size={16} />İpucu</button>
+              <button className="sm ghost" onClick={() => { setFailed(true); setAnswer({ uci: card.playedUci, result: 'shown' }); }}>Cevabı göster</button>
             </div>
-          )}
-          {hint && !answered && (
-            <div className="callout warn small">
-              İpucu: {parseUci(card.acceptedUci[0]!).from} karesindeki taşa bak. Önce rakibin tehditlerini, sonra şah çeken ve taş alan hamleleri kontrol et.
-            </div>
-          )}
+          ))}
         </div>
 
         {answered && (
-          <div className="card card-pad stack grow" style={{ gap: 12 }}>
-            {answer.result === 'correct' ? (
-              <h2 className="ok" style={{ fontSize: 18 }}>✓ Doğru! {answerSan}</h2>
-            ) : answer.result === 'same-mistake' ? (
-              <h2 className="error" style={{ fontSize: 18 }}>Oyundaki hata ({answerSan}). Doğrusu: {card.bestSan}</h2>
-            ) : (
-              <h2 className="error" style={{ fontSize: 18 }}>✗ {answerSan} iyi değil. Doğrusu: {card.bestSan}</h2>
-            )}
-            <Explanation text={card.explanation} />
-            {answer.result === 'wrong' &&
-              (insight ? (
-                <div style={{ borderTop: '1px solid var(--border)', paddingTop: 12 }}>
-                  <span className="eyebrow">Senin hamlen neden olmadı?</span>
-                  <div style={{ marginTop: 8 }}>
-                    <InsightPanel insight={insight} onTryLine={() => undefined} onPreview={(fen, pv) => setPreview(fen && pv ? { fen, pv } : null)} />
-                  </div>
-                </div>
+          <>
+            <div className="section" role="status">
+              {correct
+                ? <div className="notice good"><b>{answerSan} doğru.</b>{line ? ` Rakibin en iyi cevabı ${line}.` : ''}</div>
+                : answer.result === 'shown' ? <div className="notice">Doğrusu <b>{card.bestSan}</b>.</div>
+                  : <div className="notice bad"><span><b>{answerSan} zayıf.</b> {answer.result === 'same-mistake' ? 'Oyundaki hatanın aynısı. ' : ''}Doğrusu <b>{card.bestSan}</b>.</span></div>}
+            </div>
+            <div className="section row">
+              {correct && !failed ? (
+                <><span className="small">Ne kadar kolaydı?</span><span className="spacer" /><button onClick={() => void grade('hard')}>Zor</button><button className="primary" onClick={() => void grade(hint ? 'hard' : 'good')}>İyi</button><button onClick={() => void grade('easy')}>Kolay</button></>
               ) : (
-                <span className="small muted">Senin hamlen için motor çalışıyor…</span>
-              ))}
-          </div>
-        )}
-
-        {answered && (
-          <div className="card card-pad row">
-            <span className="small muted">Ne kadar iyi bildin?</span>
-            <span className="spacer" />
-            <button onClick={() => void grade('again')}>Tekrar (10 dk)</button>
-            {answer.result === 'correct' && (
-              <>
-                <button onClick={() => void grade('hard')}>Zor</button>
-                <button className="primary" onClick={() => void grade('good')}>İyi</button>
-                <button onClick={() => void grade('easy')}>Kolay</button>
-              </>
-            )}
-          </div>
+                <>{!correct && <button onClick={() => { setAnswer(null); setHint(false); }}>Tekrar dene</button>}<span className="spacer" /><button className="primary" onClick={() => void grade('again')}>Sonraki kart</button></>
+              )}
+            </div>
+            {answer.result === 'wrong' && <div className="section stack"><h3>{answerSan} neden zayıf?</h3><WhyWrong fen={card.fen} uci={answer.uci} depth={settings.analysisDepth} /></div>}
+            <div className="section stack grow"><h3>{answer.result === 'wrong' ? `Oyundaki ${card.playedSan} ve doğrusu ${card.bestSan}` : `${card.playedSan} neden zayıf, ${card.bestSan} neden iyi?`}</h3><Prose text={card.explanation} /></div>
+          </>
         )}
       </div>
     </div>

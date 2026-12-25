@@ -5,6 +5,8 @@
 import Dexie, { type Table } from 'dexie';
 import type { GameAnalysis, GameRecord, Profile, Settings, TrainingCard } from '@/domain/types';
 import type { BookDeviation } from '@/domain/openings/deviation';
+import type { MoveMemory, StudyLine } from '@/domain/openings/mastery';
+import type { OpeningTrace } from '@/domain/openings/trace';
 
 export interface KvRow {
   key: string;
@@ -22,6 +24,10 @@ export class ChessTrainerDb extends Dexie {
   analyses!: Table<GameAnalysis, string>;
   cards!: Table<TrainingCard, string>;
   deviations!: Table<DeviationRow, string>;
+  studyLines!: Table<StudyLine, string>;
+  memories!: Table<MoveMemory, string>;
+  /** Oyunların açılış izi; trace: null = açılışı okunamayan oyun */
+  traces!: Table<{ gameId: string; profileId: string; trace: OpeningTrace | null }, string>;
   cache!: Table<KvRow, string>;
   settings!: Table<KvRow, string>;
 
@@ -35,6 +41,12 @@ export class ChessTrainerDb extends Dexie {
       deviations: 'gameId',
       cache: 'key',
       settings: 'key',
+    });
+    // v2: açılış çalışması (hatlar, hamle hafızası, oyunların açılış izi)
+    this.version(2).stores({
+      studyLines: 'id, profileId',
+      memories: 'id, profileId',
+      traces: 'gameId, profileId',
     });
   }
 }

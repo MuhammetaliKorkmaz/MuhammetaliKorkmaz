@@ -4,6 +4,8 @@
  */
 import { DEFAULT_SETTINGS, type GameAnalysis, type GameRecord, type Profile, type Settings, type TrainingCard } from '@/domain/types';
 import type { BookDeviation } from '@/domain/openings/deviation';
+import type { MoveMemory, StudyLine } from '@/domain/openings/mastery';
+import type { OpeningTrace } from '@/domain/openings/trace';
 import type { KeyValueCache } from '@/services/lichess/LichessExplorer';
 import { db, type ChessTrainerDb } from './db';
 
@@ -16,12 +18,12 @@ export function createRepositories(database: ChessTrainerDb = db) {
       get: (id: string) => database.profiles.get(id),
       put: (p: Profile) => database.profiles.put(p),
       async remove(id: string) {
-        await database.transaction('rw', [database.profiles, database.games, database.cards, database.analyses, database.deviations], async () => {
+        await database.transaction('rw', [database.profiles, database.games, database.cards, database.analyses, database.deviations, database.studyLines, database.memories, database.traces], async () => {
           const gameIds = await database.games.where('profileId').equals(id).primaryKeys();
           await database.analyses.bulkDelete(gameIds);
           await database.deviations.bulkDelete(gameIds);
           await database.games.where('profileId').equals(id).delete();
-          await database.cards.where('profileId').equals(id).delete();
+          for (const t of [database.cards, database.studyLines, database.memories, database.traces]) await t.where('profileId').equals(id).delete();
           await database.profiles.delete(id);
         });
       },
@@ -43,6 +45,7 @@ export function createRepositories(database: ChessTrainerDb = db) {
         await database.games.delete(id);
         await database.analyses.delete(id);
         await database.deviations.delete(id);
+        await database.traces.delete(id);
         await database.cards.where('gameId').equals(id).delete();
       },
     },
@@ -75,6 +78,28 @@ export function createRepositories(database: ChessTrainerDb = db) {
         return fresh.length;
       },
       remove: (id: string) => database.cards.delete(id),
+    },
+
+    study: {
+      lines: (profileId: string) => database.studyLines.where('profileId').equals(profileId).toArray(),
+      line: (id: string) => database.studyLines.get(id),
+      /** Hattı ekler; zaten varsa ilk eklenme bilgisini korur. Yeni eklendiyse true. */
+      async addLine(line: StudyLine): Promise<boolean> {
+        if (await database.studyLines.get(line.id)) return false;
+        await database.studyLines.put(line);
+        return true;
+      },
+      /** Hattı çalışmadan çıkarır; hamle hafızası kalır (yeniden eklenirse kaldığı yerden sürer). */
+      removeLine: (id: string) => database.studyLines.delete(id),
+      memories: (profileId: string) => database.memories.where('profileId').equals(profileId).toArray(),
+      memory: (id: string) => database.memories.get(id),
+      putMemory: (m: MoveMemory) => database.memories.put(m),
+    },
+
+    traces: {
+      byProfile: async (profileId: string) => (await database.traces.where('profileId').equals(profileId).toArray()).flatMap((r) => (r.trace ? [r.trace] : [])),
+      tracedIds: async (profileId: string) => new Set(await database.traces.where('profileId').equals(profileId).primaryKeys()),
+      putMany: (rows: { gameId: string; profileId: string; trace: OpeningTrace | null }[]) => database.traces.bulkPut(rows),
     },
 
     settings: {

@@ -4,8 +4,15 @@
   "description": "Kendi oyunlarından ve açılışlarından öğrenen satranç çalışma uygulaması",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#16181d",
-  "theme_color": "#1f232b",
+  "background_color": "#e9ecf0",
+  "theme_color": "#3b2a40",
   "lang": "tr",
-  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
 }
